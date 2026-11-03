@@ -1,8 +1,9 @@
 # Tasks: Historial de ventas y métricas
 
 ## Formato: `[ID] [P?] [Story] Descripción`
+
 - **[P]**: Puede ejecutarse en paralelo (archivos distintos, sin dependencias)
-- **[Story]**: Historia a la que pertenece (US1-US3)
+- **[Story]**: Historia a la que pertenece (US1, US2, US3)
 - Rutas de archivo exactas en cada tarea
 
 ## Convención de rutas
@@ -12,105 +13,113 @@
 
 ## Fase 1: Setup (Inicio básico)
 
-### Fase 2: Foundation (Prerequisitos bloqueantes)
+- [ ] T001 Crear estructura de proyecto según plan.md
 
-### Fase 3: User Story 1 - Resumen de ventas por periodo (Priority: P1)
+## Fase 2: Foundation (Prerequisitos bloqueantes)
 
-## Phase 1: Setup
+- [ ] T002 Instalar dependencias del backend (`mysql2`, `express`, `cors`, `zod`)
+- [ ] T003 Instalar dependencias del frontend (`react`, `react-dom`, `react-router-dom`, `@fontsource/plus-jakarta-sans`, `@fontsource/inter`)
+- [ ] T004 Configurar base de datos (ver migraciones) y entorno
+- [ ] T005 [P] Implementar autenticación (`src/middlewares/autenticar.ts`) y autorización (`src/middlewares/autorizarRol.ts`)
+- [ ] T006 [P] Configurar router principal (`src/app.ts`) con rutas admin protegidas
+- [ ] T007 [P] Crear tabla `idx_pago_fecha` (índice para rango de fechas)
 
-- [ ] **AGREGAR** el nA�mero mInimo de hashes al commit de todos los cambios de esta feature
+## Fase 3: User Story 1 - Resumen de ventas por periodo (Priority: P1)
 
-## Phase 2: Foundation
-
-- [ ] **F002** [P] [US1] - Crear el nuevo `router` admin (`backend/src/routes/admin-ventas.routes.ts`)
-   - Rutas protegidas con `autenticar`, `autorizarRol(ROL.ADMINISTRADOR)`
-   - Agrega `GET /api/admin/ventas/resumen` y `GET /api/admin/ventas`
-   - Monta en `app.ts` con prefijo `/api/admin/ventas`
-   - Edita `src/routes/admin-ventas.routes.ts`
-   - Edita `backend/src/app.ts`
-
-- [ ] **F003** [P] [US1] - Crear validaciA3n (`backend/src/schemas/ventas.schemas.ts`)
-   - ValidaciA3n de fecha (`YYYY-MM-DD`), rangos, tipos, estados
-   - Uso de `zod` con mensajes claros; aplica `validar()` en controladores
-   - Edita `backend/src/schemas/ventas.schemas.ts`
-
-- [ ] **F004** [P] [US1] - Implementar servicio (`backend/src/services/ventas.service.ts`)
+- [ ] T008 [P] [US1] Crear esquema de validación (`src/schemas/ventas.schemas.ts`) para `desde`, `hasta`, `tipo`, `estado`, `pagina`, `tamano`
+- [ ] T009 [US1] Implementar servicio (`src/services/ventas.service.ts`) con:
    - `obtenerResumenVentas(desde, hasta, tipo?, estado?)`
    - `obtenerHistorialVentas(desde, hasta, tipo?, estado?, pagina?, tamano?)`
-   - SQL con joins a `pedido`, `pago`, `estado_pedido`, `platillo` (sin cancelados)
-   - Manejo de rango medioabierto, serie diaria con ceros, paginacion
-   - Edita `backend/src/services/ventas.service.ts`
+   - Filtros: rango semiabierto, excluir cancelados, max 366 días
+   - Agregaciones: ingresos, conteo, ticket promedio, desglose tipo, desglose método, serie diaria, top 5 platillos
+   - Paginación: `LIMIT`/`OFFSET`, orden por `pago.fecha DESC`, `pedido.id DESC`
+- [ ] T010 [US1] Implementar controlador (`src/controllers/ventas.controller.ts`) con:
+   - `resumen` (autorización administrador, validación, servicio)
+   - `historial` (autorización administrador, validación, servicio)
+   - Manejo de errores (400/403/500)
+- [ ] T011 [US1] Montar router (`src/routes/admin-ventas.routes.ts`) en `app.ts`
 
-- [ ] **F005** [P] [US1] - Implementar controlador (`backend/src/controllers/ventas.controller.ts`)
-   - Wrapper con `errorValidacion`, `errorProhibido` usando la nueva validaciA3n
-   - Respuestas formateadas como JSON (formato de error existente)
-   - Edita `backend/src/controllers/ventas.controller.ts`
+## Fase 4: User Story 2 - Historial de ventas con filtros y detalle (Priority: P1)
 
-- [ ] **F006** [P] [US1] - Integrar el router con la app
+- [ ] T012 [P] [US2] Crear vista (`frontend/src/pages/admin/Ventas.tsx`) con:
+   - Controles: rango, tipo, estado, búsqueda
+   - Tabla: folio, cliente, tipo, estado, método de pago, total
+   - Paginación, loading, error handling
+   - Modal de detalle reutilizando `GET /api/pedidos/:id`
+   - Persistencia de filtros entre vistas
 
-## Phase 3: User Story 1 - Resumen de ventas por periodo (Priority: P1)
+## Fase 5: User Story 3 - Platillos más vendidos y evolución diaria (Priority: P2)
 
-### Tests para la historia de usuario 1
+- [ ] T013 [P] [US2] Crear UI para gráfico de evolución diaria (SVG/lines) y ranking de platillos (barras)
+- [ ] T014 [US3] Integrar datos de evolución diaria del servicio (`ventas.service.evolucionDiaria`)
+- [ ] T015 [US3] Integrar datos de top platillos del servicio (`ventas.service.topPlatillos`)
+- [ ] T016 [US3] Agregar responsividad y controles táctiles (≥44px)
 
-- [ ] **[US1]** **TEST_V001** - Prueba unitaria del servicio: `ventas.service.obtenerResumenVentas` con `pool.execute` mockeado para ingresos, conteo, desglose, serie diaria, top 5
-- [ ] **[US1]** **TEST_V002** - Prueba unitaria del servicio: `obtenerHistorialVentas` con paginacion, filtros, ordenamiento
-- [ ] **[US1]** **TEST_V003** - Prueba de controlador: `resumen` con autorizaciA3n (requiere token, admin solo)
-- [ ] **[US1]** **TEST_V004** - Prueba de controlador: `historial` con autorizaciA3n y validaciA3n de rango
-- [ ] **[US1]** **TEST_V005** - Prueba de endpoint: `resumen` con sin ventas (ceros) y rango por defecto (�ltimos 7 dA�as)
+## Fase 6: Polish & Cross-Cutting Concerns
 
-### ImplementaciA3n para la historia de usuario 1
+- [ ] T017 [P] Ejecutar `npm run lint` en `frontend/` y `npm run typecheck` en `backend/`
+- [ ] T018 [P] Ejecutar `npm test` en `backend/` (sin MySQL) y `frontend/`
+- [ ] T019 [P] Agregar tests unitarios (si aplica) en `tests/unit/`
+- [ ] T020 [P] Validar quickstart.md con docs/sprints.md
+- [ ] T021 [P] Corregir warnings de LF -> CRLF
 
-- [ ] **[US1]** **T001** - Redactar `plans/008-sales-history-metrics/tasks.md` completo con todas las tareas
+## Dependencias & Orden de Ejecución
 
-## Phase 4: User Story 2 - Historial de ventas con filtros y detalle (Priority: P1)
+### Dependencies Phase
+- **Setup (Phase 1)**: sin dependencias → puede empezar inmediatamente
+- **Foundation (Phase 2)**: depende de Setup → BLOQUEA todas las historias de usuario
+- **User Stories (Phase 3-5)**: dependen de Foundational → pueden empezar paralelamente si hay staff
+- **Polish (Phase 6)**: depende de todas las historias completadas
 
-### Implementation for User Story 2
-
-- [ ] **[US2]** - Implementar UI para visor de ventas (`frontend/src/pages/admin/Ventas.tsx`)
-
-## Phase 5: User Story 3 - Platillos mA�s vendidos y evoluciA3n diaria (Priority: P2)
-
-### Implementation for User Story 3
-
-- [ ] **[US3]** - Agregar componentes para evoluciA3n diaria (grÃ¡fico de lÃ�neas, barras horizontales para top 5) reutilizando componentes de UI existentes
-- [ ] **[US3]** - Agregar lista de platillos mÃ¡s vendidos con cantidad e ingresos, usar datos del servicio
-
-## Phase 6: User Story 3 - Resumen de ventas y mÃ©tricas para administradores (Priority: P3)
-
-### Implementation for User Story 3
-
-- [ ] **[US3]** - Agregar el componente de resumen que muestra ingresos totales, nÃºmero de ventas, ticket promedio y los datos agregados desglosados
-
-## Phase 7: Polish & Cross-Cutting Concerns
-
-- [ ] - Ejecutar `npm run lint` en `frontend/` y `npm run typecheck` en `backend/`
-- [ ] - Ejecutar `npm test` en `backend/` y `frontend/` para asegurar que todas las pruebas pasan
-- [ ] - Probar endpoints con datos reales de la base de datos, verificando que el resumen y el historial se muestren correctamente
-- [ ] - Verificar que el componente de Ventas UI sea responsivo y tenga controles tÃ¡ctiles mayores o iguales a 44px
-- [ ] - Verificar que el control de autorizaciÃ³n para el rol de administrador funcione y deniega el acceso a otros roles
-
-## Dependencies & Execution Order
-
-### Phase Dependencies
-- **Setup (Phase 1)**: sin dependencias
-- **Foundation (Phase 2)**: depende de Setup
-- **User Story 1 (P1)**: tras Foundation
-- **User Story 2 (P1)**: tras Fundation
-- **User Story 3 (P2)**: tras Foundation
+### User Story Dependencies
+- **User Story 1 (P1)**: Puede empezar tras Foundational → no depende de otras historias
+- **User Story 2 (P1)**: Puede empezar tras Foundational → puede integrarse con US1 pero es independiente
+- **User Story 3 (P2)**: Puede empezar tras Foundational → puede integrarse con US1/US2 pero es independiente
 
 ### Within Each User Story
+- Tests primero (si existen) → fallan antes de implementación
+- Models antes de services
+- Services antes de endpoints
+- Core implementation antes de integración
 
-### Parallel Opportunities
+### Oportunidades Paralelas
+- Todas las tareas de Setup con [P] pueden ejecutarse en paralelo
+- Todas las tareas de Foundation con [P] pueden ejecutarse en paralelo
+- Tras Foundation, las tres historias de usuario pueden empezar paralelamente
+- Tests dentro de cada historia con [P] pueden ejecutarse en paralelo
+- Models dentro de cada historia con [P] pueden ejecutarse en paralelo
+- Historias diferentes pueden ser trabajadas en paralelo por diferentes desarrolladores
 
-## Implementation Strategy
+## Estrategia de Implementación
+
+### MVP First (Solo User Story 1)
+1. Complete Setup (Phase 1)
+2. Complete Foundation (Phase 2)
+3. Complete User Story 1 (Phase 3)
+4. **STOP and VALIDATE** → Test User Story 1 → Deploy/Demo (MVP!)
+
+### Incremental Delivery
+1. Complete Setup + Foundation → Foundation ready
+2. Add User Story 1 → Test independently → Deploy/Demo
+3. Add User Story 2 → Test independently → Deploy/Demo
+4. Add User Story 3 → Test independently → Deploy/Demo
+
+### Parallel Team Strategy
+Con multiple desarrolladores:
+
+1. Team completa Setup + Foundation juntos
+2. Una vez Foundation completada:
+   - Dev A: User Story 1
+   - Dev B: User Story 2
+   - Dev C: User Story 3
+3. Historias completadas e integradas independientemente
 
 ## Notes
 
-**Additional considerations**:
-- Usar fechas locales en la base de datos (`CURRENT_DATE()`)
-- No cambiar el esquema de la base de datos, solo usar el existente
-- Mantener los controles de autorizaciÃ³n consistentes
-- Usar componentes UI existentes cuando sea posible
-- Asegurar todas las definiciones de typing con TypeScript estricto
-- Probar con `vi.mock('../src/config/db.js', () => ({ pool: { execute: vi.fn() } }))` para tests unitarios
-- Asegurar que todos los tests de integracion puedan ejecutarse sin una base de datos real (usar un servidor efimero)
+- [P] = diferentes archivos, sin dependencias
+- [Story] = mapea la tarea a la user story específica para trazabilidad
+- Cada user story debe ser independientemente completable y testable
+- Verificar que tests fallen antes de implementar
+- Commit tras cada tarea o grupo lógico
+- Detenerse en checkpoints para validar story independientemente
+- Evitar: tareas vagas, mismos archivos, dependencias cruzadas que rompan independencia
