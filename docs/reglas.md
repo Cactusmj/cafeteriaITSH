@@ -321,6 +321,7 @@ Las funcionalidades principales serán:
 - Visualización de pedidos en cocina.
 - Actualización del estado de pedidos.
 - Notificaciones de pedido listo.
+- Historial de ventas y métricas para el administrador.
 
 No deben agregarse funcionalidades fuera del alcance sin una aprobación previa.
 

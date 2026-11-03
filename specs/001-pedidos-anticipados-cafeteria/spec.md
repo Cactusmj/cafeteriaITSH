@@ -166,6 +166,27 @@ verificar que puede iniciar sesión con su rol.
 
 ---
 
+### User Story 9 - Historial de ventas y métricas (Priority: P3)
+
+El administrador consulta las ventas de un periodo, revisa ingresos, número de ventas,
+ticket promedio, desglose por tipo y método de pago, platillos más vendidos y el
+historial de pedidos pagados; puede abrir el detalle de cada venta sin perder los filtros.
+
+**Why this priority**: Aporta visibilidad operativa y de negocio, pero no bloquea el flujo
+de atención al cliente ni la operación diaria.
+
+**Independent Test**: Registrar ventas anticipadas y de mostrador en un rango, abrir la
+vista de ventas y verificar que los totales, desglose, historial y detalle coinciden con
+los pagos registrados.
+
+**Acceptance Scenarios**:
+
+1. **Given** un administrador autenticado y ventas registradas, **When** consulta el periodo, **Then** ve ingresos, número de ventas, ticket promedio y desglose por tipo y método de pago.
+2. **Given** un historial con varias ventas, **When** filtra por rango, tipo o estado, **Then** la lista se actualiza solo con las ventas que cumplen los filtros.
+3. **Given** una venta del historial, **When** abre su detalle, **Then** ve folio, cliente, estado, platillos, total y pago, y al cerrar conserva los filtros.
+
+---
+
 ### Edge Cases
 
 - Un cliente intenta crear un pedido con menos de 10 minutos de anticipación o con un horario ya pasado.
@@ -176,6 +197,9 @@ verificar que puede iniciar sesión con su rol.
 - El administrador modifica precios del menú mientras hay pedidos en curso (los pedidos ya creados conservan el precio con el que se registraron).
 - Dos pedidos coinciden en el horario de recolección y cocina debe distinguir el orden de preparación.
 - El cliente pierde la sesión o la conectividad durante el pago y debe poder reintentar sin pedidos duplicados.
+- El administrador consulta un periodo sin ventas y debe ver importes en cero y un estado vacío, no un error.
+- El administrador elige un rango de fechas invertido o demasiado amplio y debe recibir un mensaje claro para corregirlo.
+- Un pedido cancelado conserva su pago registrado, pero no debe contarse como venta ni aparecer en el historial de ventas.
 
 ## Requirements *(mandatory)*
 
@@ -227,6 +251,21 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - **FR-031** [Ubicuo]: El sistema deberá mostrar mensajes de error claros sin exponer detalles internos.
 - **FR-032** [Ubicuo]: El sistema deberá registrar los errores necesarios para mantenimiento sin exponer información sensible al usuario.
 - **FR-033** [No deseado]: Si el cliente reintenta el pago o se reconecta durante el pago, el sistema deberá evitar la creación de pedidos duplicados.
+- **FR-034** [Ubicuo]: El sistema deberá restringir el historial de ventas y las métricas al rol administrador.
+- **FR-035** [Evento]: Cuando el administrador abra la vista de ventas, el sistema deberá mostrar por defecto el rango de los últimos 7 días.
+- **FR-036** [Ubicuo]: El sistema deberá permitir elegir Hoy, últimos 7 días, últimos 30 días o un rango personalizado.
+- **FR-037** [Ubicuo]: El sistema deberá calcular los ingresos como la suma de los pagos de pedidos no cancelados cuya fecha de pago esté dentro del rango seleccionado.
+- **FR-038** [Ubicuo]: El sistema deberá mostrar el número de ventas, el ticket promedio, el desglose por tipo de pedido, el desglose por método de pago y la evolución diaria de ingresos.
+- **FR-039** [Ubicuo]: El sistema deberá mostrar los platillos más vendidos del periodo por cantidad e ingresos.
+- **FR-040** [Evento]: Cuando el administrador consulte el historial, el sistema deberá mostrar las ventas paginadas de la más reciente a la más antigua con folio, fecha, cliente, tipo, estado, método de pago y total.
+- **FR-041** [Ubicuo]: El sistema deberá permitir filtrar el historial por rango de fechas, tipo de pedido y estado.
+- **FR-042** [Evento]: Cuando el administrador abra una venta, el sistema deberá mostrar su detalle sin perder los filtros del historial.
+- **FR-043** [No deseado]: Si el rango de fechas es inválido o supera 366 días, el sistema deberá rechazarlo con un mensaje claro.
+- **FR-044** [No deseado]: Si no hay ventas en el rango, el sistema deberá mostrar importes en cero y un estado vacío.
+- **FR-045** [Ubicuo]: El sistema deberá excluir de ingresos, métricas e historial los pedidos no pagados y los cancelados.
+- **FR-046** [Ubicuo]: El sistema deberá validar los parámetros de consulta y no exponer detalles internos en los errores.
+- **FR-047** [Estado]: Mientras se cargan los datos, el sistema deberá mostrar un estado de carga; si falla, deberá permitir reintentar.
+- **FR-048** [Ubicuo]: La vista de ventas deberá ser usable en móvil y escritorio, con controles táctiles de al menos 44 px.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -241,6 +280,8 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - **Transición de estado**: Regla que define qué cambios de estado son válidos.
 - **Historial de estados**: Registro de los cambios de estado de un pedido con quién y cuándo los realizó.
 - **Notificación**: Aviso enviado al cliente cuando su pedido está listo, con su canal y resultado de envío.
+- **Venta**: Pago confirmado de un pedido no cancelado; se asocia a una fecha, un monto, un método de pago, un tipo de pedido y un cliente.
+- **Resumen de ventas**: Conjunto de importes y conteos agregados de las ventas de un periodo (ingresos, número de ventas, ticket promedio, desgloses y platillos más vendidos).
 
 ## Success Criteria *(mandatory)*
 
@@ -254,6 +295,10 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - **SC-006**: Los errores por interpretación verbal de pedidos en mostrador se reducen al capturarse en el sistema.
 - **SC-007**: Al menos el 95 % de las notificaciones de "pedido listo" se entrega correctamente al cliente (canal que corresponda).
 - **SC-008**: El sistema atiende pedidos anticipados y de mostrador de forma simultánea sin degradar la operación de mostrador.
+- **SC-009**: Los ingresos mostrados coinciden al 100 % con la suma de los pagos de pedidos no cancelados del periodo seleccionado.
+- **SC-010**: El administrador consulta un periodo y abre el detalle de una venta en menos de 1 minuto.
+- **SC-011**: El 0 % de los pedidos no pagados o cancelados aparece en las métricas o en el historial de ventas.
+- **SC-012**: El resumen de ventas se muestra en menos de 2 segundos en condiciones normales de operación.
 
 ## Assumptions
 
@@ -265,4 +310,6 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - Existen cuentas base de administrador para operar el sistema y cuentas operativas (cajero y cocinero) que el administrador gestiona.
 - El pago en línea se apoya en un servicio externo; solo se persiste la información mínima de validación de la transacción.
 - La recolección del pedido es presencial en la cafetería; no se contemplan envíos.
+- Cada pedido tiene como máximo un pago registrado y la fecha de venta corresponde a la fecha de pago en horario local de la cafetería.
+- Los pedidos cancelados no se consideran ventas aunque conserven un pago registrado; no se gestionan reembolsos en este alcance.
 - No se incluyen en el alcance: programa de lealtad, gestión de inventario, venta en línea a terceros ni soporte multilenguaje.
