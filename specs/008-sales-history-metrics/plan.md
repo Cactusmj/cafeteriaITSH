@@ -16,9 +16,9 @@ El administrador consulta un periodo para visualizar ingresos, número de ventas
 
 **Primary Dependencies**: `mysql2` para SQL directo; `express`, `cors`, `zod` para validación; `react-router-dom` v7; Tailwind CSS + shadcn/ui (componentes de UI existentes).
 
-**Storage**: MySQL (`cafeteria_itsh`). Se reutilizan índices existentes (`idx_pago_fecha` no existe actualmente; se puede agregar si es necesario para mayor rendimiento).
+**Storage**: MySQL (`cafeteria_itsh`). Se añade la migración `migrations/005_idx_pago_fecha.sql` (`CREATE INDEX idx_pago_fecha ON pago(fecha)`) para los rangos por fecha de pago; el resto del esquema se reutiliza.
 
-**Testing**: Vitest + Testing Library. Pruebas de servicio con `pool.execute` mockeado para totales, filtros, paginación y llenado de días; pruebas de permisos con servidor efímero (`crearApp()` + `firmar()`); pruebas de página con `fetch` mockeado.
+**Testing**: Vitest. Servicio de ventas con `pool.execute` mockeado (totales, filtros, paginación y llenado de días con cero); permisos con servidor efímero (`crearApp()` + `firmar()`); ampliación de `frontend/src/routes/rutas.test.tsx`.
 
 **Target Platform**: Aplicación web responsiva; navegadores modernos en móvil y escritorio.
 
@@ -31,15 +31,17 @@ El administrador consulta un periodo para visualizar ingresos, número de ventas
 - Máximo de 366 días de rango.
 - Áreas táctiles ≥ 44 px; controles reutilizan `Boton`, `Tarjeta`, `Campo`.
 - Sin cambios de API excepto los dos endpoints admin nuevos.
-- Sin migraciones ni nuevas dependencias.
+- Una migración aditiva pequeña (`005_idx_pago_fecha`, índice sobre `pago(fecha)`); sin nuevas dependencias.
 - Autorización por rol (`ROL.ADMINISTRADOR`) con la misma infraestructura (`autenticar`, `autorizarRol`).
 
 **Scale/Scope**:
-- 1 API: `GET /api/admin/ventas/resumen?desde=&hasta=` y `GET /api/admin/ventas?desde=&hasta=&tipo=&estado=&pagina=&tamano=`.
+- 1 API: `GET /api/admin/ventas/resumen?desde=&hasta=&tipo=&estado=` y `GET /api/admin/ventas?desde=&hasta=&tipo=&estado=&pagina=&tamano=`.
 - 1 página React (`/admin/ventas`).
 - 1 servicio en backend (`ventas.service.ts`).
+- 1 controlador de ventas (`ventas.controller.ts`).
 - 1 nuevo router (`admin-ventas.routes.ts`).
-- 1 schema de validación (`ventas.schema.ts`).
+- 1 schema de validación (`ventas.schemas.ts`).
+- 1 migración aditiva (`005_idx_pago_fecha.sql`).
 
 ## Constitution Check
 
@@ -48,7 +50,7 @@ El administrador consulta un periodo para visualizar ingresos, número de ventas
 | Principio | Cumplimiento | Evidencia |
 |---|---|---|
 | I. Aplicación única con rutas protegidas por rol | ✅ | Las rutas nuevas están bajo `/api/admin/ventas` con `autenticar` + `autorizarRol(ROL.ADMINISTRADOR)`. |
-| II. TypeScript estricto y arquitectura simple | ✅ | Backend sigue arquitectura existente; solo se agregan dos servicios nuevos. El frontend reutiliza componentes UI existentes. |
+| II. TypeScript estricto y arquitectura simple | ✅ | Backend sigue arquitectura existente; solo se agrega un servicio nuevo y un controlador. El frontend reutiliza componentes UI existentes. |
 | III. Seguridad y manejo de credenciales | ✅ | Reutiliza `JWT`, `autenticar`, `autorizarRol` existentes; no se almacenan credenciales nuevas. Las contraseñas siguen usando hash. |
 | IV. Flujo de pedidos con estados y anticipación | ✅ | No se modifican estados de pedido ni lógica de anticipación; solo se filtran por `estado != 'Cancelado'`. |
 | V. Calidad verificable con pruebas | ✅ | Patrón de tests de servicios; protección de permisos; pruebas de UI en frontend. |
@@ -79,12 +81,15 @@ backend/
 ├── src/
 │   ├── services/
 │   │   ├── ventas.service.ts        # Nuevo: resumen y lista de ventas
-│   │   └── pedidos/ (reutilizado)    # obtenerPedidoPorId para detalle
+│   │   └── pedidos.service.ts       # existente, obtenerPedidoPorId para detalle
 │   ├── routes/
-│   │   ├── admin-ventas.routes.ts  # Nuevo: /api/admin/ventas/*
+│   │   ├── admin-ventas.routes.ts  # Nuevo: /api/admin/ventas/resumen y /api/admin/ventas
 │   │   └── pedidos.routes.ts       # existente, para /api/pedidos/:id
+│   ├── controllers/
+│   │   └── ventas.controller.ts    # Nuevo: acciones resumen e historial
 │   ├── schemas/
-│   │   └── ventas.schema.ts        # Nuevo: validación req.query
+│   │   └── ventas.schemas.ts       # Nuevo: validación req.query
+│   ├── app.ts                      # monta /api/admin/ventas
 │   └── utils/ (existente)          # validar, errores
 
 frontend/
@@ -92,8 +97,15 @@ frontend/
 │   ├── pages/
 │   │   └── admin/
 │   │       └── Ventas.tsx           # Nuevo: vista del historial
+│   ├── routes/
+│   │   └── AppRouter.tsx            # registra /admin/ventas
+│   ├── components/
+│   │   └── layout/LayoutPorRol.tsx  # enlace Ventas en el drawer del admin
 │   └── lib/ (existente)             # api, sesion, useSesion
 └── package.json
+
+migrations/
+└── 005_idx_pago_fecha.sql           # índice CREATE INDEX idx_pago_fecha ON pago(fecha)
 ```
 
 **Structure Decision**: Las modificaciones respetan el modelo existente de servicios (`service -> controller -> route`). Se crea un router admin paralelo a otros routers (`caja`, `cocina`). El frontend sigue el patrón `pages/admin/<Feature>`.

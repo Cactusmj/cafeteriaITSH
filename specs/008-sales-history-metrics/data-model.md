@@ -2,11 +2,14 @@
 
 ## Resumen del alcance
 
-No hay nuevas tablas, migraciones ni índices. La feature extrae información necesaria de los esquemas existentes: `pedido`, `pago`, `pedido_detalle`, `menu_dia`, `platillo`, `estado_pedido`, `usuario`.
+No hay nuevas tablas. Se añade un índice aditivo (`migrations/005_idx_pago_fecha.sql`,
+`CREATE INDEX idx_pago_fecha ON pago(fecha)`) para los rangos por fecha de pago; el
+resto del esquema existente se reutiliza tal cual: `pedido`, `pago`, `pedido_detalle`,
+`menu_dia`, `platillo`, `estado_pedido`, `usuario`.
 
 **Ventajas clave**:
 - Aprovecha los esquemas ya probados y mantenidos.
-- Evita riesgos de migración y fecha de implementación más rápida.
+- Una única migración, aditiva y sin cambios estructurales: no migra datos.
 - Limita el historial de ventas a pagos no cancelados (siguiendo la definición establecida).
 
 ## Entidades y campos relevantes
@@ -41,10 +44,10 @@ No hay nuevas tablas, migraciones ni índices. La feature extrae información ne
 
 ### Filtro por estado de pedido
 - Rango de fechas: `desde`, `hasta` (ambos `YYYY-MM-DD`, medioabierto: 00:00 del inicio hasta 00:00 del día siguiente al final).
-- Estado del pedido: opcional; no implementado (todos los estados permitidos). Si se recibe, se valida contra la lista de estados válidos.
+- Estado del pedido: filtro opcional `estado`; si se recibe, se valida contra la lista de estados de `estado_pedido` en el controlador/esquema.
 - Rango máximo: 366 días.
 - Valores por defecto: últimos 7 días, orden por `pago.fecha DESC, pedido.id DESC`.
-- Paginación: `pagina` (desde 1), `tamano` (1-100).
+- Paginación: `pagina` (desde 1), `tamano` (1-100; 20 por defecto).
 
 ### Resumen de métricas agregadas
 - Consulta de ingresos: `SUM(pago.monto)` filtrado por pago.fecha y `estado_pedido.nombre != 'Cancelado'`.

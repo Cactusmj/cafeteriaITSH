@@ -7,7 +7,7 @@ Escenarios reutilizables para probar la funcionalidad de ventas del administrado
 ## Requisitos previos
 
 1. Tener una base de datos MySQL (`cafeteria_itsh`) con datos de prueba:
-   - Al menos un `admin@itssh.edu.mx` (rol administrador) con contraseña `admin@` (de `seed 002`).
+   - Al menos el administrador sembrado (`admin@cafeteria-itsh.mx`) con la contraseña de `SEED_PASSWORD` del entorno (`backend/.env`; nunca se versiona ni se escribe en documentación).
    - Pedidos anticipados pagados y cancelados.
    - Pedidos de mostrador en diferentes estados.
 2. Backend levantado (`backend/`).
@@ -28,10 +28,10 @@ Y la gráfica y el ranking de platillos aparecen vacíos.
 **Cuerpo de prueba** (POST `/api/auth/login` para obtener token):
 
 ```bash
-# Autenticar
+# Autenticar (usa la contraseña de SEED_PASSWORD del entorno; no la versiones)
 RESPONSE=$(curl -s -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"correo": "admin@itssh.edu.mx", "contrasena": "admin@"}')
+  -d '{"correo": "admin@cafeteria-itsh.mx", "password": "<SEED_PASSWORD>"}')
 TOKEN=$(echo $RESPONSE | jq -r '.token')
 
 # Resumen sin ventas (desde=2026-01-01&hasta=2026-01-02)
@@ -112,7 +112,7 @@ Entonces el modal muestra `folio`, `fecha_recoleccion`, `detalle.platillos`, `to
 # 1. Autenticar como admin
 ADMIN_TOKEN=$(curl -s -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"correo": "admin@itssh.edu.mx", "contrasena": "admin@"}' \
+  -d '{"correo": "admin@cafeteria-itsh.mx", "password": "<SEED_PASSWORD>"}' \
   | jq -r '.token')
 
 echo "Token obtenido: $ADMIN_TOKEN"
@@ -137,7 +137,7 @@ echo "Código de estado para rango excesivo: $RESP_ERROR"
 # 5. Probar autorización denegada (cajero)
 CASH_TOKEN=$(curl -s -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"correo": "cajero@itssh.edu.mx", "contrasena": "cajero@"}' \
+  -d '{"correo": "cajero@cafeteria-itsh.mx", "password": "<SEED_PASSWORD>"}' \
   | jq -r '.token')
 RESP_FORBIDDEN=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $CASH_TOKEN" \
   "http://localhost:3000/api/admin/ventas/resumen")
@@ -145,9 +145,3 @@ echo "Código de estado para cajero: $RESP_FORBIDDEN"
 
 echo "Validación completada."
 ```
-
-## Próximos pasos
-
-1. Generar `data-model.md`, `quickstart.md` con los detalles de este archivo.
-2. Crear `checklists/compliance.md` para verificar los principios del constitution.
-3. Ejecutar `/speckit.tasks` para dividir la implementación en tareas.

@@ -206,6 +206,20 @@ por rol sin cambiar los flujos funcionales del MVP.
 
 ---
 
+## Post-MVP — Historial de ventas y métricas
+
+**Feature**: `specs/008-sales-history-metrics/`
+
+**Objetivo**: dar al administrador un historial de ventas y un panel de
+métricas (ingresos, ventas, ticket promedio, desglose por tipo y método de
+pago, evolución diaria y platillos más vendidos) con filtros por rango de
+fechas, tipo y estado.
+
+**Estado**: en planificación — spec, plan y tareas generadas (2026-11-03);
+implementación pendiente.
+
+---
+
 ## Reglas de trazabilidad
 
 - Cada spec de sprint referencia las user stories y FRs de la spec maestra 001;

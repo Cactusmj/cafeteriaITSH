@@ -1,6 +1,6 @@
 # Contrato de API: Historial de ventas y métricas
 
-**Ruta**: `POST /api/admin/ventas/*` (en realidad GET)
+**Ruta**: `GET /api/admin/ventas/*`
 **Feature**: 008-sales-history-metrics
 **Versión**: 1.0.0
 
