@@ -1,3 +1,5 @@
+import { expirarSesion } from './sesion'
+
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
 interface ErrorApi {
@@ -51,6 +53,10 @@ export async function api<T>(ruta: string, opciones: OpcionesPeticion = {}): Pro
   const datos = (await respuesta.json().catch(() => null)) as { error?: ErrorApi } | null
 
   if (!respuesta.ok) {
+    if (respuesta.status === 401 && token) {
+      expirarSesion(token)
+    }
+
     const error = datos?.error
     throw new ErrorPeticion(
       respuesta.status,

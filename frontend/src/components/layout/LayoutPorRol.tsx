@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { api } from '../../lib/api'
+import { ContextoContadores } from '../../lib/contextoContadores'
 import { useSesion } from '../../lib/useSesion'
 import { INICIO_POR_ROL, type Rol } from '../../lib/sesion'
 
@@ -32,6 +33,7 @@ const NAVEGACION: Record<Rol, Enlace[]> = {
     { etiqueta: 'Usuarios', ruta: '/admin/usuarios', icono: Users },
     { etiqueta: 'Platillos', ruta: '/admin/platillos', icono: UtensilsCrossed },
     { etiqueta: 'Menú del día', ruta: '/admin/menu', icono: CalendarClock },
+    { etiqueta: 'Ventas', ruta: '/admin/ventas', icono: ReceiptText },
   ],
   cajero: [
     { etiqueta: 'Caja', ruta: '/caja', icono: ReceiptText },
@@ -127,6 +129,8 @@ export function LayoutPorRol() {
   }
 
   const enlaces = NAVEGACION[usuario.rol]
+  const nombre = usuario.nombre?.trim() || 'Usuario'
+  const inicial = nombre.charAt(0).toUpperCase() || '?'
 
   function contadorDe(ruta: string): { conteo: number; etiqueta: string } | null {
     if (ruta === '/mis-pedidos') {
@@ -155,7 +159,7 @@ export function LayoutPorRol() {
   )
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex h-dvh overflow-hidden">
       {abierto && (
         <button
           type="button"
@@ -167,16 +171,19 @@ export function LayoutPorRol() {
 
       <aside
         aria-label="Menú lateral"
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col gap-1 overflow-y-auto bg-surface-container-lowest p-4 transition-transform md:static md:z-auto md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col gap-1 overflow-y-auto bg-surface-container-lowest p-4 transition-transform md:static md:z-auto md:h-full md:shrink-0 md:translate-x-0 ${
           abierto ? 'translate-x-0' : ''
         }`}
       >
-        <div className="flex items-center gap-3 border-b border-outline-variant bg-gradient-to-br from-primary-container/60 to-secondary-container/60 px-2 pb-4">
+        <div
+          translate="no"
+          className="flex items-center gap-3 border-b border-outline-variant bg-gradient-to-br from-primary-container/60 to-secondary-container/60 px-2 pb-4"
+        >
           <span aria-hidden="true" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-primary font-heading text-lg font-bold text-on-primary shadow-sm ring-2 ring-primary-container">
-            {usuario.nombre.charAt(0).toUpperCase()}
+            {inicial}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-on-surface">{usuario.nombre}</p>
+            <p title={nombre} className="truncate text-sm font-semibold text-on-surface">{nombre}</p>
             <p className="text-xs capitalize text-on-surface-variant">{usuario.rol}</p>
           </div>
         </div>
@@ -195,7 +202,7 @@ export function LayoutPorRol() {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-outline-variant bg-surface-container-lowest/95 px-4 py-3 backdrop-blur">
           <button
             type="button"
@@ -221,8 +228,10 @@ export function LayoutPorRol() {
           </Link>
         </header>
 
-        <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 pb-24 md:pb-6">
-          <Outlet />
+        <main className="mx-auto w-full max-w-4xl flex-1 overflow-y-auto px-4 py-6 pb-24 md:pb-6">
+          <ContextoContadores.Provider value={{ refrescarContadores: cargarContadores }}>
+            <Outlet />
+          </ContextoContadores.Provider>
         </main>
 
         {CON_BARRA.includes(usuario.rol) && (

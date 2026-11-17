@@ -6,6 +6,7 @@ import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina'
 import { EstadoVacio } from '../../components/ui/EstadoVacio'
 import { Tarjeta } from '../../components/ui/Tarjeta'
 import { api, ErrorPeticion } from '../../lib/api'
+import { useContadores } from '../../lib/contextoContadores'
 import { useSesion } from '../../lib/useSesion'
 
 interface PendienteCaja {
@@ -21,6 +22,7 @@ interface PendienteCaja {
 /** Pedidos listos por entregar, por orden de llegada. */
 export function Entregas() {
   const { token } = useSesion()
+  const refrescarContadores = useContadores()?.refrescarContadores
   const [pendientes, setPendientes] = useState<PendienteCaja[]>([])
   const [cargando, setCargando] = useState(true)
   const [accion, setAccion] = useState<number | null>(null)
@@ -38,13 +40,18 @@ export function Entregas() {
     }
   }, [token])
 
+  const cargarYSincronizar = useCallback(async () => {
+    await cargar()
+    await refrescarContadores?.()
+  }, [cargar, refrescarContadores])
+
   useEffect(() => {
     void Promise.resolve().then(cargar)
   }, [cargar])
 
   function refrescar() {
     setCargando(true)
-    void cargar()
+    void cargarYSincronizar()
   }
 
   const cambiarEstado = useCallback(
@@ -57,14 +64,14 @@ export function Entregas() {
           token,
           cuerpo: { estado },
         })
-        await cargar()
+        await cargarYSincronizar()
       } catch (err) {
         setMensaje(err instanceof ErrorPeticion ? err.mensaje : 'No se pudo actualizar el pedido')
       } finally {
         setAccion(null)
       }
     },
-    [token, cargar],
+    [token, cargarYSincronizar],
   )
 
   const cobrarPendiente = useCallback(
@@ -77,14 +84,14 @@ export function Entregas() {
           token,
           cuerpo: { monto_recibido: pendiente.total },
         })
-        await cargar()
+        await cargarYSincronizar()
       } catch (err) {
         setMensaje(err instanceof ErrorPeticion ? err.mensaje : 'No se pudo completar el cobro')
       } finally {
         setAccion(null)
       }
     },
-    [token, cargar],
+    [token, cargarYSincronizar],
   )
 
   return (

@@ -4,6 +4,7 @@ import type { UsuarioSesion } from './sesion'
 export interface ValorSesion {
   usuario: UsuarioSesion | null
   token: string | null
+  sesionExpirada: boolean
   iniciarSesion: (correo: string, password: string) => Promise<UsuarioSesion>
   registrar: (datos: { nombre: string; correo: string; password: string }) => Promise<UsuarioSesion>
   cerrarSesion: () => void

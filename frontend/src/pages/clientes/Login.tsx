@@ -10,7 +10,7 @@ import { INICIO_POR_ROL } from '../../lib/sesion'
 
 /** Pantalla de inicio de sesión. */
 export function Login() {
-  const { iniciarSesion } = useSesion()
+  const { iniciarSesion, sesionExpirada } = useSesion()
   const navegar = useNavigate()
   const [correo, setCorreo] = useState('')
   const [password, setPassword] = useState('')
@@ -44,6 +44,11 @@ export function Login() {
       </div>
       <Tarjeta className="p-5">
       <h2 className="mb-4 font-heading text-xl font-bold text-on-surface">Iniciar sesión</h2>
+      {sesionExpirada && !error && (
+        <p role="alert" className="mb-4 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">
+          Tu sesión expiró. Vuelve a iniciar sesión.
+        </p>
+      )}
       <form onSubmit={manejarEnvio} className="flex flex-col gap-4">
         <Campo
           etiqueta="Correo"
