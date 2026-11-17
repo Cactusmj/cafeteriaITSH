@@ -126,7 +126,7 @@ vendido.
 
 - [x] T015 Verificar que `npm run lint` (frontend) y `npm run typecheck` (backend + frontend) pasan; `npm test` en verde en ambos (tests de ventas incluidos)
 - [x] T016 Ejecutar la validación de `specs/008-sales-history-metrics/quickstart.md` contra MySQL real (escenarios A–D, incluida autorización de cajero)
-- [ ] T017 Marcar la feature como completada en `docs/sprints.md` (tabla y sección del sprint) con la fecha de demo aprobada — pendiente de la demo con la patrocinadora
+- [x] T017 Marcar la feature como completada en `docs/sprints.md` (tabla y sección del sprint) con la fecha de demo aprobada — demo aprobada el 2026-11-16
 
 ---
 

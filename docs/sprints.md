@@ -27,6 +27,7 @@ sprint es un subconjunto trazable de ella (historias, FRs y criterios).
 | 3 | 5–6 (2026-11-10 → 11-23) | `specs/004-advance-orders-payment/` | US4 | Flujo alumno: menú → pedido → pago anticipado | Completado (2026-10-14) |
 | 4 | 7–8 (2026-11-24 → 12-07) | `specs/005-counter-kitchen/` | US5 + US6 | Cajero captura mostrador; cocina procesa en pantalla | Completado (2026-10-14) |
 | 5 | 9–10 (2026-12-08 → 12-21) | `specs/006-order-tracking-notifications/` | US7 + pulido | Notificación de pedido listo + demo completa | Completado (2026-10-14) |
+| 6 | Post-MVP (2026-11-16) | `specs/008-sales-history-metrics/` | US9 | Historial de ventas y métricas | Completado (2026-11-16) |
 
 > Las fechas son estimadas; se ajustan al calendario real del plantel.
 >
@@ -215,8 +216,8 @@ métricas (ingresos, ventas, ticket promedio, desglose por tipo y método de
 pago, evolución diaria y platillos más vendidos) con filtros por rango de
 fechas, tipo y estado.
 
-**Estado**: implementación y validación técnica completadas (2026-11-16);
-pendiente la demo con la patrocinadora para marcar el sprint como completado.
+**Estado**: completado — implementación y validación técnica completadas
+(2026-11-16) y demo aprobada por la patrocinadora el 2026-11-16.
 
 ---
 
