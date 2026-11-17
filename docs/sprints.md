@@ -215,8 +215,8 @@ métricas (ingresos, ventas, ticket promedio, desglose por tipo y método de
 pago, evolución diaria y platillos más vendidos) con filtros por rango de
 fechas, tipo y estado.
 
-**Estado**: en planificación — spec, plan y tareas generadas (2026-11-03);
-implementación pendiente.
+**Estado**: implementación y validación técnica completadas (2026-11-16);
+pendiente la demo con la patrocinadora para marcar el sprint como completado.
 
 ---
 

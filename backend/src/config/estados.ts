@@ -1,5 +1,17 @@
 import { ROL } from './roles.js';
 
+/** Estados de pedido definidos en `estado_pedido` (migración 002). */
+export const ESTADOS_PEDIDO = [
+  'Pendiente',
+  'Pagado',
+  'En preparación',
+  'Listo',
+  'Entregado',
+  'Cancelado',
+] as const;
+
+export type EstadoPedido = (typeof ESTADOS_PEDIDO)[number];
+
 /**
  * Destinos de transición permitidos por rol para `PATCH /api/pedidos/:id/estado`.
  * El cobro a "Pagado" vive en el servicio de mostrador; el pago en línea en el

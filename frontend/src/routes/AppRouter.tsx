@@ -6,6 +6,7 @@ import { Usuarios } from '../pages/admin/Usuarios'
 import { InicioAdmin } from '../pages/admin/InicioAdmin'
 import { Platillos } from '../pages/admin/Platillos'
 import { MenuDelDia } from '../pages/admin/MenuDelDia'
+import { Ventas } from '../pages/admin/Ventas'
 import { Caja } from '../pages/caja/Caja'
 import { Entregas } from '../pages/caja/Entregas'
 import { Login } from '../pages/clientes/Login'
@@ -47,6 +48,7 @@ export function AppRouter() {
             <Route path="/admin/usuarios" element={<Usuarios />} />
             <Route path="/admin/platillos" element={<Platillos />} />
             <Route path="/admin/menu" element={<MenuDelDia />} />
+            <Route path="/admin/ventas" element={<Ventas />} />
           </Route>
           <Route element={<RutaPorRol roles={['cajero']} />}>
             <Route path="/caja" element={<Caja />} />

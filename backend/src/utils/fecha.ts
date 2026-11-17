@@ -10,6 +10,30 @@ export function hoyISO(): string {
   return `${ahora.getFullYear()}-${dosDigitos(ahora.getMonth() + 1)}-${dosDigitos(ahora.getDate())}`;
 }
 
+/** Suma (o resta) días a una fecha ISO `YYYY-MM-DD` en calendario local. */
+export function sumarDiasISO(fechaISO: string, dias: number): string {
+  const [anio, mes, dia] = fechaISO.split('-').map(Number) as [number, number, number];
+  const fecha = new Date(anio, mes - 1, dia + dias);
+  return `${fecha.getFullYear()}-${dosDigitos(fecha.getMonth() + 1)}-${dosDigitos(fecha.getDate())}`;
+}
+
+/** Diferencia en días completos entre dos fechas ISO (positiva si `hasta` es posterior). */
+export function diasEntreISO(desdeISO: string, hastaISO: string): number {
+  const [anioDesde, mesDesde, diaDesde] = desdeISO.split('-').map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const [anioHasta, mesHasta, diaHasta] = hastaISO.split('-').map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const desde = Date.UTC(anioDesde, mesDesde - 1, diaDesde);
+  const hasta = Date.UTC(anioHasta, mesHasta - 1, diaHasta);
+  return Math.round((hasta - desde) / 86_400_000);
+}
+
 /** Valida que la cadena tenga formato `YYYY-MM-DD` y sea una fecha real. */
 export function esFechaISO(valor: string): boolean {
   if (!FORMATO_FECHA.test(valor)) {

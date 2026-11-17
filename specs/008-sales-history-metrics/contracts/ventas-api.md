@@ -89,6 +89,7 @@ Endpoints de solo lectura, protegidos por rol, para el panel de ventas del admin
 {
   "ventas": [
     {
+      "id": 14,
       "folio": "PED-ABC123",
       "fecha": "2026-10-13T14:30:00",
       "cliente": {
@@ -113,7 +114,7 @@ Endpoints de solo lectura, protegidos por rol, para el panel de ventas del admin
 
 #### Detalle de venta (`GET /api/pedidos/:id`)
 
-El historial reutiliza el endpoint existente `GET /api/pedidos/:id`, que ya permite al administrador ver cualquier pedido.
+Cada venta del historial incluye `id` (identificador del pedido) para reutilizar el endpoint existente `GET /api/pedidos/:id`, que ya permite al administrador ver cualquier pedido.
 
 ## Roles y permisos
 

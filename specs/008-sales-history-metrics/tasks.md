@@ -35,7 +35,7 @@ implementación y prueba independientes.
 **Purpose**: Índice para los rangos por fecha de pago; el resto de la
 infraestructura existe.
 
-- [ ] T001 Crear `migrations/005_idx_pago_fecha.sql` (`CREATE INDEX idx_pago_fecha ON pago(fecha)`) y documentarla en `docs/ejecutar-migraciones.md` (ejecutar una sola vez con `cmd /c "mysql ... < migrations\005_idx_pago_fecha.sql"`)
+- [x] T001 Crear `migrations/005_idx_pago_fecha.sql` (`CREATE INDEX idx_pago_fecha ON pago(fecha)`) y documentarla en `docs/ejecutar-migraciones.md` (ejecutar una sola vez con `cmd /c "mysql ... < migrations\005_idx_pago_fecha.sql"`)
 
 ---
 
@@ -46,7 +46,7 @@ las historias.
 
 **⚠️ CRITICAL**: Ninguna historia puede empezar hasta terminar esta fase
 
-- [ ] T002 [P] Crear `backend/src/schemas/ventas.schemas.ts` para `desde`, `hasta`, `tipo`, `estado`, `pagina`, `tamano`: fechas `YYYY-MM-DD` válidas, `desde <= hasta`, máximo 366 días, `tipo` ∈ {`anticipado`, `mostrador`}, `estado` contra `estado_pedido`, `pagina >= 1`, `1 <= tamano <= 100` (defecto 20). Sin filtro si no se envían
+- [x] T002 [P] Crear `backend/src/schemas/ventas.schemas.ts` para `desde`, `hasta`, `tipo`, `estado`, `pagina`, `tamano`: fechas `YYYY-MM-DD` válidas, `desde <= hasta`, máximo 366 días, `tipo` ∈ {`anticipado`, `mostrador`}, `estado` contra `estado_pedido`, `pagina >= 1`, `1 <= tamano <= 100` (defecto 20). Sin filtro si no se envían
 
 **Checkpoint**: Fundación lista — las historias pueden comenzar
 
@@ -66,14 +66,14 @@ que importes y conteos coinciden con los pagos del periodo.
 
 > Escribir primero y confirmar que fallan antes de implementar
 
-- [ ] T003 [P] [US1] Test unitario en `backend/tests/ventas.service.test.ts` con `pool` simulado (ingresos = suma de pagos no cancelados; conteo; ticket promedio con cero ventas; desgloses por tipo y método; serie diaria con cero en días sin ventas del rango; top 5 platillos; cancelado y no pagado excluidos; rango > 366 días rechazado)
-- [ ] T004 [P] [US1] Test de permisos en `backend/tests/permisos.ventas.test.ts` (servidor efímero vía `crearApp()` + `firmar()`, sin base): `401` en `/api/admin/ventas/resumen` y `/api/admin/ventas` sin token; `403` con cajero, cocinero y usuario en ambos
+- [x] T003 [P] [US1] Test unitario en `backend/tests/ventas.service.test.ts` con `pool` simulado (ingresos = suma de pagos no cancelados; conteo; ticket promedio con cero ventas; desgloses por tipo y método; serie diaria con cero en días sin ventas del rango; top 5 platillos; cancelado y no pagado excluidos; rango > 366 días rechazado)
+- [x] T004 [P] [US1] Test de permisos en `backend/tests/permisos.ventas.test.ts` (servidor efímero vía `crearApp()` + `firmar()`, sin base): `401` en `/api/admin/ventas/resumen` y `/api/admin/ventas` sin token; `403` con cajero, cocinero y usuario en ambos
 
 ### Implementation for User Story 1
 
-- [ ] T005 [US1] Implementar `obtenerResumenVentas` en `backend/src/services/ventas.service.ts` (SUM/COUNT con join `pago`–`pedido`–`estado_pedido`; exclusión de `Cancelado`; serie diaria con `DATE(pago.fecha)` rellenada con ceros; top 5 platillos por `pedido_detalle.cantidad`; rango medioabierto)
-- [ ] T006 [US1] Implementar `backend/src/controllers/ventas.controller.ts` (`resumen`: `autenticar` + `autorizarRol(ROL.ADMINISTRADOR)`, `validar(esquemaConsulta, req.query)`, `envolverAsync`, manejo de 400/403/500 con el formato `{ error: { codigo, mensaje } }` existente)
-- [ ] T007 [US1] Crear router `backend/src/routes/admin-ventas.routes.ts` (`GET /resumen`) y montarlo en `backend/src/app.ts` bajo `/api/admin/ventas`
+- [x] T005 [US1] Implementar `obtenerResumenVentas` en `backend/src/services/ventas.service.ts` (SUM/COUNT con join `pago`–`pedido`–`estado_pedido`; exclusión de `Cancelado`; serie diaria con `DATE(pago.fecha)` rellenada con ceros; top 5 platillos por `pedido_detalle.cantidad`; rango medioabierto)
+- [x] T006 [US1] Implementar `backend/src/controllers/ventas.controller.ts` (`resumen`: `autenticar` + `autorizarRol(ROL.ADMINISTRADOR)`, `validar(esquemaConsulta, req.query)`, `envolverAsync`, manejo de 400/403/500 con el formato `{ error: { codigo, mensaje } }` existente)
+- [x] T007 [US1] Crear router `backend/src/routes/admin-ventas.routes.ts` (`GET /resumen`) y montarlo en `backend/src/app.ts` bajo `/api/admin/ventas`
 
 **Checkpoint**: US1 funcional y probable de forma independiente
 
@@ -91,14 +91,14 @@ conservan filtros y página al cerrarlo.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T008 [P] [US2] Ampliar `backend/tests/ventas.service.test.ts` con `obtenerHistorialVentas` (paginación `LIMIT`/`OFFSET`, orden `pago.fecha DESC, pedido.id DESC`, total de páginas, filtro por tipo y estado, cliente `null` en ventas de mostrador)
+- [x] T008 [P] [US2] Ampliar `backend/tests/ventas.service.test.ts` con `obtenerHistorialVentas` (paginación `LIMIT`/`OFFSET`, orden `pago.fecha DESC, pedido.id DESC`, total de páginas, filtro por tipo y estado, cliente `null` en ventas de mostrador)
 
 ### Implementation for User Story 2
 
-- [ ] T009 [US2] Implementar `obtenerHistorialVentas` en `backend/src/services/ventas.service.ts` (reutiliza filtros y exclusión de T005; `COUNT` para la paginación; orden descendente)
-- [ ] T010 [US2] Agregar la acción `historial` en `backend/src/controllers/ventas.controller.ts` y la ruta `GET /` en `backend/src/routes/admin-ventas.routes.ts` (mismos middlewares y validación que T006)
-- [ ] T011 [US2] Crear `frontend/src/pages/admin/Ventas.tsx` (accesible desde `/admin/ventas`): controles Hoy / 7 días / 30 días / rango personalizado, filtro por tipo y estado, tabla (folio, fecha, cliente, tipo, estado, método, total), paginación, estados de carga, vacío (`EstadoVacio`) y error con opción de reintentar; detalle en modal reutilizando `GET /api/pedidos/:id`; al cerrarlo se conservan rango, filtros y página
-- [ ] T012 [US2] Registrar la ruta `/admin/ventas` en `frontend/src/routes/AppRouter.tsx`, agregar el enlace "Ventas" (icono de `lucide-react`) a `NAVEGACION.administrador` en `frontend/src/components/layout/LayoutPorRol.tsx` y ampliar `frontend/src/routes/rutas.test.tsx` (administrador ve la ruta; cajero es redirigido fuera)
+- [x] T009 [US2] Implementar `obtenerHistorialVentas` en `backend/src/services/ventas.service.ts` (reutiliza filtros y exclusión de T005; `COUNT` para la paginación; orden descendente)
+- [x] T010 [US2] Agregar la acción `historial` en `backend/src/controllers/ventas.controller.ts` y la ruta `GET /` en `backend/src/routes/admin-ventas.routes.ts` (mismos middlewares y validación que T006)
+- [x] T011 [US2] Crear `frontend/src/pages/admin/Ventas.tsx` (accesible desde `/admin/ventas`): controles Hoy / 7 días / 30 días / rango personalizado, filtro por tipo y estado, tabla (folio, fecha, cliente, tipo, estado, método, total), paginación, estados de carga, vacío (`EstadoVacio`) y error con opción de reintentar; detalle en modal reutilizando `GET /api/pedidos/:id`; al cerrarlo se conservan rango, filtros y página
+- [x] T012 [US2] Registrar la ruta `/admin/ventas` en `frontend/src/routes/AppRouter.tsx`, agregar el enlace "Ventas" (icono de `lucide-react`) a `NAVEGACION.administrador` en `frontend/src/components/layout/LayoutPorRol.tsx` y ampliar `frontend/src/routes/rutas.test.tsx` (administrador ve la ruta; cajero es redirigido fuera)
 
 **Checkpoint**: US1 y US2 funcionan de forma independiente
 
@@ -115,8 +115,8 @@ vendido.
 
 ### Implementation for User Story 3
 
-- [ ] T013 [US3] Renderizar en `frontend/src/pages/admin/Ventas.tsx` la evolución diaria (línea SVG con los valores diarios cero-llenados) y el ranking de platillos (barras horizontales: cantidad e ingresos); reutilizar la respuesta de `GET /api/admin/ventas/resumen`
-- [ ] T014 [US3] Responsividad y áreas táctiles ≥ 44 px (rejilla colapsa a una columna en móvil, controles reutilizan `Boton`/`Campo` y `BadgeEstado` del rediseño) en `Ventas.tsx`
+- [x] T013 [US3] Renderizar en `frontend/src/pages/admin/Ventas.tsx` la evolución diaria (línea SVG con los valores diarios cero-llenados) y el ranking de platillos (barras horizontales: cantidad e ingresos); reutilizar la respuesta de `GET /api/admin/ventas/resumen`
+- [x] T014 [US3] Responsividad y áreas táctiles ≥ 44 px (rejilla colapsa a una columna en móvil, controles reutilizan `Boton`/`Campo` y `BadgeEstado` del rediseño) en `Ventas.tsx`
 
 **Checkpoint**: El resumen es demostrable por completo en móvil y escritorio
 
@@ -124,9 +124,9 @@ vendido.
 
 ## Fase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T015 Verificar que `npm run lint` (frontend) y `npm run typecheck` (backend + frontend) pasan; `npm test` en verde en ambos (tests de ventas incluidos)
-- [ ] T016 Ejecutar la validación de `specs/008-sales-history-metrics/quickstart.md` contra MySQL real (escenarios A–D, incluida autorización de cajero)
-- [ ] T017 Marcar la feature como completada en `docs/sprints.md` (tabla y sección del sprint) con la fecha de demo aprobada
+- [x] T015 Verificar que `npm run lint` (frontend) y `npm run typecheck` (backend + frontend) pasan; `npm test` en verde en ambos (tests de ventas incluidos)
+- [x] T016 Ejecutar la validación de `specs/008-sales-history-metrics/quickstart.md` contra MySQL real (escenarios A–D, incluida autorización de cajero)
+- [ ] T017 Marcar la feature como completada en `docs/sprints.md` (tabla y sección del sprint) con la fecha de demo aprobada — pendiente de la demo con la patrocinadora
 
 ---
 

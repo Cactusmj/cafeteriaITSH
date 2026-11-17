@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
+import { adminVentasRoutes } from './routes/admin-ventas.routes.js';
 import { authRoutes } from './routes/auth.routes.js';
 import { avisosRoutes, misPedidosRoutes } from './routes/avisos.routes.js';
 import { cajaRoutes } from './routes/caja.routes.js';
@@ -25,6 +26,7 @@ export function crearApp(): Express {
   app.use('/api/auth', authRoutes);
   app.use('/api/admin/usuarios', usuariosRoutes);
   app.use('/api/admin/platillos', platillosRoutes);
+  app.use('/api/admin/ventas', adminVentasRoutes);
   app.use('/api/admin/menu', menuAdminRoutes);
   app.use('/api/menu', menuPublicoRoutes);
   app.use('/api/pedidos', pedidosRoutes);
