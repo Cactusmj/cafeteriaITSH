@@ -1,4 +1,4 @@
-import { Ban, Minus, ShoppingCart } from 'lucide-react'
+import { Ban, Minus, ShoppingCart, SlidersHorizontal } from 'lucide-react'
 import { InsigniaEspecial } from '../ui/InsigniaEspecial'
 import type { Categoria } from '../../lib/categorias'
 import { ETIQUETA_CATEGORIA } from '../../lib/categorias'
@@ -12,6 +12,7 @@ interface Props {
   disponible: boolean
   especial: boolean
   cantidad?: number
+  tieneOpciones?: boolean
   onAgregar?: () => void
   onQuitar?: () => void
 }
@@ -28,6 +29,7 @@ export function TarjetaPlatillo({
   disponible,
   especial,
   cantidad = 0,
+  tieneOpciones = false,
   onAgregar,
   onQuitar,
 }: Props) {
@@ -95,11 +97,11 @@ export function TarjetaPlatillo({
             type="button"
             onClick={onAgregar}
             disabled={!disponible}
-            aria-label={`Agregar ${platillo} al carrito`}
+            aria-label={`${tieneOpciones ? 'Personalizar' : 'Agregar'} ${platillo}`}
             className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-on-primary transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
           >
-            <ShoppingCart aria-hidden="true" className="size-4" strokeWidth={2.2} />
-            Agregar
+            {tieneOpciones ? <SlidersHorizontal aria-hidden="true" className="size-4" strokeWidth={2.2} /> : <ShoppingCart aria-hidden="true" className="size-4" strokeWidth={2.2} />}
+            {tieneOpciones ? 'Personalizar' : 'Agregar'}
           </button>
         </div>
       )}

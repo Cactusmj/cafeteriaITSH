@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Pencil, Plus, Power, UtensilsCrossed } from 'lucide-react'
+import { Pencil, Plus, Power, SlidersHorizontal, UtensilsCrossed } from 'lucide-react'
 import { Boton } from '../../components/ui/Boton'
+import { EditorOpciones } from '../../components/platillos/EditorOpciones'
 import { Campo } from '../../components/ui/Campo'
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina'
 import { EstadoVacio } from '../../components/ui/EstadoVacio'
@@ -33,6 +34,7 @@ export function Platillos() {
   const [nombreEdicion, setNombreEdicion] = useState('')
   const [categoriaEdicion, setCategoriaEdicion] = useState<Categoria>('comidas')
   const [descripcionEdicion, setDescripcionEdicion] = useState('')
+  const [opcionesPlatillo, setOpcionesPlatillo] = useState<Platillo | null>(null)
 
   const cargar = useCallback(async () => {
     try {
@@ -199,6 +201,15 @@ export function Platillos() {
         </Tarjeta>
       )}
 
+      {opcionesPlatillo && (
+        <EditorOpciones
+          platilloId={opcionesPlatillo.id}
+          platilloNombre={opcionesPlatillo.nombre}
+          token={token}
+          onCerrar={() => { setOpcionesPlatillo(null); void refrescar() }}
+        />
+      )}
+
       {cargando ? (
         <p className="text-on-surface-variant">Cargando platillos…</p>
       ) : platillos.length === 0 ? (
@@ -242,6 +253,10 @@ export function Platillos() {
                       <Boton variante="secundario" onClick={() => prepararEdicion(platillo)}>
                         <Pencil aria-hidden="true" className="size-4" />
                         Editar
+                      </Boton>
+                      <Boton variante="secundario" onClick={() => setOpcionesPlatillo(platillo)}>
+                        <SlidersHorizontal aria-hidden="true" className="size-4" />
+                        Opciones
                       </Boton>
                       <Boton
                         variante="secundario"

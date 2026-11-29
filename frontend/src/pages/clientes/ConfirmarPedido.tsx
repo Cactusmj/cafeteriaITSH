@@ -34,7 +34,7 @@ interface PedidoConfirmacion {
   estado: string
   fecha_recoleccion: string | null
   total: string
-  detalle: { menu_dia_id: number; platillo: string; cantidad: number; precio_unitario: string; subtotal: string }[]
+  detalle: { id: number; menu_dia_id: number; platillo: string; cantidad: number; precio_unitario: string; subtotal: string; nota: string | null; opciones: { grupo: string; opcion: string; precio_extra: string }[] }[]
   pago: PagoConfirmacion | null
 }
 
@@ -127,7 +127,12 @@ export function ConfirmarPedido() {
         cuerpo: {
           fecha_recoleccion: horario,
           clave_idempotencia: leerClavePedido(),
-          items: lineas.map((linea) => ({ menu_dia_id: linea.menu_dia_id, cantidad: linea.cantidad })),
+          items: lineas.map((linea) => ({
+            menu_dia_id: linea.menu_dia_id,
+            cantidad: linea.cantidad,
+            opciones: linea.opciones,
+            ...(linea.nota ? { nota: linea.nota } : {}),
+          })),
         },
       })
       setPedido(resultado)
@@ -266,12 +271,16 @@ export function ConfirmarPedido() {
         </p>
         <ul className="mt-2 flex flex-col gap-2">
           {lineas.map((linea) => (
-            <li key={linea.menu_dia_id} className="flex items-center justify-between gap-3">
+            <li key={linea.clave} className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm font-medium text-on-surface">{linea.platillo}</p>
                 <p className="text-xs text-on-surface-variant">
                   {linea.cantidad} × ${linea.precio}
                 </p>
+                {linea.opciones.length > 0 && (
+                  <p className="text-xs text-on-surface-variant">Opciones: {linea.opciones.join(', ')}</p>
+                )}
+                {linea.nota && <p className="text-xs text-on-surface-variant">Nota: {linea.nota}</p>}
               </div>
               <p className="font-heading text-sm font-bold text-on-surface">
                 ${(Number(linea.precio) * linea.cantidad).toFixed(2)}

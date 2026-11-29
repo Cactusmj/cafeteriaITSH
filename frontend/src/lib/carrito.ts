@@ -6,6 +6,43 @@ export interface LineaCarrito {
   platillo: string
   precio: string
   cantidad: number
+  opciones: number[]
+  nota?: string
+  clave: string
+}
+
+export interface AgregarLineaCarrito {
+  menu_dia_id: number
+  platillo: string
+  precio: string
+  opciones?: number[]
+  nota?: string
+}
+
+function normalizarNota(nota?: string): string | undefined {
+  const limpia = nota?.trim()
+  if (!limpia) return undefined
+  return limpia.slice(0, 200)
+}
+
+export function claveLinea(menuDiaId: number, opciones: number[] = [], nota?: string): string {
+  const opcionesNormalizadas = [...opciones].sort((a, b) => a - b).join(',')
+  const notaNormalizada = normalizarNota(nota) ?? ''
+  return `${menuDiaId}|${opcionesNormalizadas}|${notaNormalizada}`
+}
+
+function normalizarLinea(linea: Partial<LineaCarrito> & Pick<LineaCarrito, 'menu_dia_id' | 'platillo' | 'precio' | 'cantidad'>): LineaCarrito {
+  const opciones = Array.isArray(linea.opciones) ? linea.opciones.filter((id): id is number => Number.isInteger(id) && id > 0) : []
+  const nota = normalizarNota(linea.nota)
+  return {
+    menu_dia_id: linea.menu_dia_id,
+    platillo: linea.platillo,
+    precio: linea.precio,
+    cantidad: Math.max(1, Number(linea.cantidad) || 1),
+    opciones,
+    ...(nota ? { nota } : {}),
+    clave: linea.clave || claveLinea(linea.menu_dia_id, opciones, nota),
+  }
 }
 
 /** Lee el carrito persistido (vacío si no hay o está corrupto). */
@@ -15,8 +52,8 @@ export function leerCarrito(): LineaCarrito[] {
     return []
   }
   try {
-    const lineas = JSON.parse(crudo) as LineaCarrito[]
-    return Array.isArray(lineas) ? lineas : []
+    const lineas = JSON.parse(crudo) as Array<Partial<LineaCarrito> & Pick<LineaCarrito, 'menu_dia_id' | 'platillo' | 'precio' | 'cantidad'>>
+    return Array.isArray(lineas) ? lineas.map(normalizarLinea) : []
   } catch {
     return []
   }
@@ -28,12 +65,21 @@ export function guardarCarrito(lineas: LineaCarrito[]): void {
     localStorage.removeItem(CLAVE_CARRITO)
     return
   }
-  localStorage.setItem(CLAVE_CARRITO, JSON.stringify(lineas))
+  localStorage.setItem(CLAVE_CARRITO, JSON.stringify(lineas.map(normalizarLinea)))
 }
 
 /** Vacía el carrito. */
 export function limpiarCarrito(): void {
   localStorage.removeItem(CLAVE_CARRITO)
+}
+
+export function agregarLinea(carrito: LineaCarrito[], entrada: AgregarLineaCarrito): LineaCarrito[] {
+  const linea = normalizarLinea({ ...entrada, cantidad: 1 })
+  const existente = carrito.find((item) => item.clave === linea.clave)
+  if (existente) {
+    return carrito.map((item) => (item.clave === linea.clave ? { ...item, cantidad: item.cantidad + 1 } : item))
+  }
+  return [...carrito, linea]
 }
 
 /** Suma del carrito con dos decimales. */

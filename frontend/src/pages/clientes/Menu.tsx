@@ -9,6 +9,7 @@ import { EstadoVacio } from '../../components/ui/EstadoVacio'
 import { IconoCategoria } from '../../components/ui/iconos'
 import { api, ErrorPeticion } from '../../lib/api'
 import {
+  agregarLinea,
   guardarCarrito,
   leerCarrito,
   totalCarrito,
@@ -16,6 +17,15 @@ import {
 } from '../../lib/carrito'
 import { ETIQUETA_CATEGORIA, type Categoria } from '../../lib/categorias'
 import { useSesion } from '../../lib/useSesion'
+import { ModalPersonalizar, type PlatilloPersonalizable } from '../../components/menu/ModalPersonalizar'
+
+interface GrupoOpcionMenu {
+  id: number
+  nombre: string
+  obligatorio: boolean
+  permite_multiple: boolean
+  opciones: { id: number; nombre: string }[]
+}
 
 interface PlatilloMenu {
   id: number
@@ -25,6 +35,7 @@ interface PlatilloMenu {
   precio: string
   disponible: boolean
   especial: boolean
+  opciones?: GrupoOpcionMenu[]
 }
 
 const claseChip = (activa: boolean): string =>
@@ -45,6 +56,7 @@ export function Menu() {
   const [busqueda, setBusqueda] = useState('')
   const [categoria, setCategoria] = useState<string | null>(null)
   const [carrito, setCarrito] = useState<LineaCarrito[]>(() => leerCarrito())
+  const [personalizando, setPersonalizando] = useState<PlatilloPersonalizable | null>(null)
 
   const cargar = useCallback(async () => {
     try {
@@ -75,38 +87,35 @@ export function Menu() {
 
   const agregarAlCarrito = useCallback(
     (platillo: PlatilloMenu) => {
-      const existente = carrito.find((linea) => linea.menu_dia_id === platillo.id)
-      if (existente) {
-        actualizarCarrito(
-          carrito.map((linea) =>
-            linea.menu_dia_id === platillo.id ? { ...linea, cantidad: linea.cantidad + 1 } : linea,
-          ),
-        )
+      if ((platillo.opciones?.length ?? 0) > 0) {
+        setPersonalizando({
+          id: platillo.id,
+          platillo: platillo.platillo,
+          precio: platillo.precio,
+          opciones: platillo.opciones ?? [],
+        })
         return
       }
-      actualizarCarrito([
-        ...carrito,
-        { menu_dia_id: platillo.id, platillo: platillo.platillo, precio: platillo.precio, cantidad: 1 },
-      ])
+      actualizarCarrito(agregarLinea(carrito, {
+        menu_dia_id: platillo.id,
+        platillo: platillo.platillo,
+        precio: platillo.precio,
+      }))
     },
     [carrito, actualizarCarrito],
   )
 
   const quitarDelCarrito = useCallback(
     (platillo: PlatilloMenu) => {
-      const existente = carrito.find((linea) => linea.menu_dia_id === platillo.id)
-      if (!existente) {
+      const indice = [...carrito].reverse().findIndex((linea) => linea.menu_dia_id === platillo.id)
+      if (indice === -1) return
+      const real = carrito.length - 1 - indice
+      const linea = carrito[real]
+      if (linea.cantidad <= 1) {
+        actualizarCarrito(carrito.filter((_, i) => i !== real))
         return
       }
-      if (existente.cantidad <= 1) {
-        actualizarCarrito(carrito.filter((linea) => linea.menu_dia_id !== platillo.id))
-        return
-      }
-      actualizarCarrito(
-        carrito.map((linea) =>
-          linea.menu_dia_id === platillo.id ? { ...linea, cantidad: linea.cantidad - 1 } : linea,
-        ),
-      )
+      actualizarCarrito(carrito.map((item, i) => (i === real ? { ...item, cantidad: item.cantidad - 1 } : item)))
     },
     [carrito, actualizarCarrito],
   )
@@ -230,9 +239,10 @@ export function Menu() {
                       precio={platillo.precio}
                       disponible={platillo.disponible}
                       especial={platillo.especial}
-                      cantidad={carrito.find((linea) => linea.menu_dia_id === platillo.id)?.cantidad ?? 0}
+                      cantidad={carrito.filter((linea) => linea.menu_dia_id === platillo.id).reduce((s, l) => s + l.cantidad, 0)}
+                      tieneOpciones={(platillo.opciones?.length ?? 0) > 0}
                       onAgregar={() => agregarAlCarrito(platillo)}
-                      onQuitar={() => quitarDelCarrito(platillo)}
+                      onQuitar={(platillo.opciones?.length ?? 0) === 0 ? () => quitarDelCarrito(platillo) : undefined}
                     />
                   ))}
                 </div>
@@ -256,6 +266,23 @@ export function Menu() {
           <Boton onClick={() => navegar('/confirmar-pedido')}>Ver pedido</Boton>
         </div>
       )}
+
+      <ModalPersonalizar
+        abierto={personalizando !== null}
+        platillo={personalizando}
+        onCerrar={() => setPersonalizando(null)}
+        onAgregar={(seleccion) => {
+          if (!personalizando) return
+          actualizarCarrito(agregarLinea(carrito, {
+            menu_dia_id: personalizando.id,
+            platillo: personalizando.platillo,
+            precio: personalizando.precio,
+            opciones: seleccion.opciones,
+            nota: seleccion.nota,
+          }))
+          setPersonalizando(null)
+        }}
+      />
     </section>
   )
 }
