@@ -118,6 +118,7 @@ Los alumnos y docentes comparten la misma vista de cliente (`/menu` y
 - El administrador debe poder modificar los precios.
 - Los cambios realizados en el menú deben reflejarse para los usuarios finales.
 - Los platillos no disponibles no deben poder seleccionarse para nuevos pedidos.
+- El administrador debe poder configurar opciones predefinidas por platillo para que los clientes personalicen sus pedidos.
 
 ### 10. Operación de caja
 
@@ -322,6 +323,7 @@ Las funcionalidades principales serán:
 - Actualización del estado de pedidos.
 - Notificaciones de pedido listo.
 - Historial de ventas y métricas para el administrador.
+- Personalización de platillos con opciones predefinidas y nota libre por línea.
 
 No deben agregarse funcionalidades fuera del alcance sin una aprobación previa.
 

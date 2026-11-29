@@ -2,8 +2,11 @@ import type { RowDataPacket } from 'mysql2';
 import { pool } from '../config/db.js';
 
 export interface LineaTablero {
+  id: number;
   platillo: string;
   cantidad: number;
+  nota: string | null;
+  opciones: { grupo: string; opcion: string; precio_extra: string }[];
 }
 
 export interface PedidoTablero {
@@ -30,9 +33,18 @@ interface FilaTablero extends RowDataPacket {
 }
 
 interface FilaDetalleTablero extends RowDataPacket {
+  id: number;
   pedido_id: number;
   platillo: string;
   cantidad: number;
+  nota: string | null;
+}
+
+interface FilaDetalleOpcion extends RowDataPacket {
+  pedido_detalle_id: number;
+  grupo_nombre: string;
+  opcion_nombre: string;
+  precio_extra: string;
 }
 
 function dosDigitos(valor: number): string {
@@ -56,7 +68,7 @@ export async function obtenerTablero(): Promise<PedidoTablero[]> {
 
   const ids = filas.map((fila) => fila.id);
   const [lineas] = await pool.execute<FilaDetalleTablero[]>(
-    `SELECT pd.pedido_id, pl.nombre AS platillo, pd.cantidad
+    `SELECT pd.id, pd.pedido_id, pl.nombre AS platillo, pd.cantidad, pd.nota
      FROM pedido_detalle pd
      INNER JOIN menu_dia md ON md.id = pd.menu_dia_id
      INNER JOIN platillo pl ON pl.id = md.platillo_id
@@ -64,10 +76,38 @@ export async function obtenerTablero(): Promise<PedidoTablero[]> {
      ORDER BY pd.id`,
     ids,
   );
+
+  const idsDetalle = lineas.map((linea) => linea.id);
+  const opcionesPorDetalle = new Map<number, LineaTablero['opciones']>();
+  if (idsDetalle.length > 0) {
+    const [opciones] = await pool.execute<FilaDetalleOpcion[]>(
+      `SELECT pedido_detalle_id, grupo_nombre, opcion_nombre, precio_extra
+       FROM pedido_detalle_opcion
+       WHERE pedido_detalle_id IN (${idsDetalle.map(() => '?').join(', ')})
+       ORDER BY id`,
+      idsDetalle,
+    );
+    for (const opcion of opciones) {
+      const lista = opcionesPorDetalle.get(opcion.pedido_detalle_id) ?? [];
+      lista.push({
+        grupo: opcion.grupo_nombre,
+        opcion: opcion.opcion_nombre,
+        precio_extra: opcion.precio_extra,
+      });
+      opcionesPorDetalle.set(opcion.pedido_detalle_id, lista);
+    }
+  }
+
   const porPedido = new Map<number, LineaTablero[]>();
   for (const linea of lineas) {
     const lista = porPedido.get(linea.pedido_id) ?? [];
-    lista.push({ platillo: linea.platillo, cantidad: linea.cantidad });
+    lista.push({
+      id: linea.id,
+      platillo: linea.platillo,
+      cantidad: linea.cantidad,
+      nota: linea.nota,
+      opciones: opcionesPorDetalle.get(linea.id) ?? [],
+    });
     porPedido.set(linea.pedido_id, lista);
   }
 

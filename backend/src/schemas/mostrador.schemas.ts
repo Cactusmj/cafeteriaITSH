@@ -7,24 +7,12 @@ const lineaItem = z.object({
     .int()
     .min(1, 'La cantidad debe ser al menos 1')
     .max(20, 'La cantidad máxima por línea es 20'),
+  opciones: z
+    .array(z.number().int().positive('La opción debe ser un identificador válido'))
+    .max(20, 'La línea no puede tener más de 20 opciones')
+    .default([]),
+  nota: z.string().trim().max(200, 'La nota no puede exceder 200 caracteres').optional(),
 });
-
-const itemsSinRepetidos = (
-  items: { menu_dia_id: number }[],
-  contexto: z.RefinementCtx,
-): void => {
-  const vistos = new Set<number>();
-  for (const item of items) {
-    if (vistos.has(item.menu_dia_id)) {
-      contexto.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'No se permiten líneas repetidas del mismo platillo',
-      });
-      return;
-    }
-    vistos.add(item.menu_dia_id);
-  }
-};
 
 export const esquemaCrearMostrador = z.object({
   cliente_nombre: z.string().trim().max(100, 'El nombre no puede exceder 100 caracteres').optional(),
@@ -32,8 +20,7 @@ export const esquemaCrearMostrador = z.object({
   items: z
     .array(lineaItem)
     .min(1, 'El pedido debe incluir al menos un platillo')
-    .max(20, 'El pedido no puede tener más de 20 líneas')
-    .superRefine(itemsSinRepetidos),
+    .max(20, 'El pedido no puede tener más de 20 líneas'),
 });
 
 const monto = z

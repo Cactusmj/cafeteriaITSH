@@ -28,6 +28,7 @@ sprint es un subconjunto trazable de ella (historias, FRs y criterios).
 | 4 | 7–8 (2026-11-24 → 12-07) | `specs/005-counter-kitchen/` | US5 + US6 | Cajero captura mostrador; cocina procesa en pantalla | Completado (2026-10-14) |
 | 5 | 9–10 (2026-12-08 → 12-21) | `specs/006-order-tracking-notifications/` | US7 + pulido | Notificación de pedido listo + demo completa | Completado (2026-10-14) |
 | 6 | Post-MVP (2026-11-16) | `specs/008-sales-history-metrics/` | US9 | Historial de ventas y métricas | Completado (2026-11-16) |
+| 7 | Post-MVP (2026-11-17) | `specs/009-dish-customization/` | US10 | Personalización de platillos | Listo para implementar (2026-11-17) |
 
 > Las fechas son estimadas; se ajustan al calendario real del plantel.
 >
@@ -218,6 +219,41 @@ fechas, tipo y estado.
 
 **Estado**: completado — implementación y validación técnica completadas
 (2026-11-16) y demo aprobada por la patrocinadora el 2026-11-16.
+
+---
+
+## Post-MVP — Personalización de platillos
+
+**Feature**: `specs/009-dish-customization/`
+
+**Objetivo**: permitir que el administrador configure opciones predefinidas por
+platillo y que clientes y cajeros elijan opciones y una nota libre por línea, sin
+costo extra en esta versión, conservando la personalización en cocina, detalle e
+historial.
+
+**Entra**:
+- Migración aditiva `006`: nota por línea, grupos/opciones por platillo y snapshot
+  histórico de opciones usadas.
+- Administración de grupos y opciones desde `Platillos`.
+- Menú público con grupos y opciones activas.
+- Personalización en pedidos anticipados y de mostrador.
+- Visualización de opciones y nota en cocina, "Mis pedidos" y detalle de ventas.
+
+**No entra**:
+- Cobro de extras, precios distintos por opción o promociones.
+- Inventario, disponibilidad o alérgenos por opción.
+- Preferencias guardadas por cliente, combos o reglas condicionales entre grupos.
+
+**Criterios de aceptación**:
+- El administrador configura grupos obligatorios/opcionales y de selección
+  única/múltiple.
+- Un grupo obligatorio impide confirmar el pedido si no tiene selección.
+- El mismo platillo puede repetirse con opciones o nota distintas.
+- Cocina y el detalle muestran la personalización registrada.
+- Las opciones no modifican el precio en esta versión.
+
+**Estado**: listo para implementar — spec, plan, investigación, modelo de datos,
+contratos y tareas generados el 2026-11-17; pendiente implementación, pruebas y demo.
 
 ---
 

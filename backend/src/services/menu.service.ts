@@ -17,6 +17,7 @@ interface FilaEntradaAdmin extends RowDataPacket {
 
 interface FilaEntradaPublica extends RowDataPacket {
   id: number;
+  platillo_id: number;
   platillo: string;
   categoria: string | null;
   descripcion: string | null;
@@ -24,6 +25,16 @@ interface FilaEntradaPublica extends RowDataPacket {
   disponible: number;
   especial: number;
   activo: number;
+}
+
+interface FilaOpcionPublica extends RowDataPacket {
+  platillo_id: number;
+  grupo_id: number;
+  grupo_nombre: string;
+  obligatorio: number;
+  permite_multiple: number;
+  opcion_id: number;
+  opcion_nombre: string;
 }
 
 export interface EntradaMenuAdmin {
@@ -38,6 +49,19 @@ export interface EntradaMenuAdmin {
   platillo_activo: boolean;
 }
 
+export interface OpcionPublica {
+  id: number;
+  nombre: string;
+}
+
+export interface GrupoOpcionesPublico {
+  id: number;
+  nombre: string;
+  obligatorio: boolean;
+  permite_multiple: boolean;
+  opciones: OpcionPublica[];
+}
+
 export interface EntradaMenuPublica {
   id: number;
   platillo: string;
@@ -46,6 +70,7 @@ export interface EntradaMenuPublica {
   precio: string;
   disponible: boolean;
   especial: boolean;
+  opciones: GrupoOpcionesPublico[];
 }
 
 function formatearPrecio(valor: string | number): string {
@@ -189,6 +214,37 @@ export async function eliminarEntradaMenu(id: number): Promise<{ eliminado: bool
   return { eliminado: true };
 }
 
+function agruparOpcionesPublicas(
+  filas: FilaOpcionPublica[],
+): Map<number, GrupoOpcionesPublico[]> {
+  const porPlatillo = new Map<number, GrupoOpcionesPublico[]>();
+  const grupos = new Map<string, GrupoOpcionesPublico>();
+
+  for (const fila of filas) {
+    const clave = `${fila.platillo_id}:${fila.grupo_id}`;
+    let grupo = grupos.get(clave);
+
+    if (!grupo) {
+      grupo = {
+        id: fila.grupo_id,
+        nombre: fila.grupo_nombre,
+        obligatorio: Boolean(fila.obligatorio),
+        permite_multiple: Boolean(fila.permite_multiple),
+        opciones: [],
+      };
+      grupos.set(clave, grupo);
+
+      const lista = porPlatillo.get(fila.platillo_id) ?? [];
+      lista.push(grupo);
+      porPlatillo.set(fila.platillo_id, lista);
+    }
+
+    grupo.opciones.push({ id: fila.opcion_id, nombre: fila.opcion_nombre });
+  }
+
+  return porPlatillo;
+}
+
 /** Consulta pública del menú de una fecha con disponibilidad efectiva. */
 export async function obtenerMenuPublico(fechaISO: string): Promise<EntradaMenuPublica[]> {
   if (!esFechaISO(fechaISO)) {
@@ -196,7 +252,7 @@ export async function obtenerMenuPublico(fechaISO: string): Promise<EntradaMenuP
   }
 
   const [filas] = await pool.execute<FilaEntradaPublica[]>(
-    `SELECT md.id, p.nombre AS platillo, p.categoria, p.descripcion,
+    `SELECT md.id, md.platillo_id, p.nombre AS platillo, p.categoria, p.descripcion,
             md.precio, md.disponible, md.especial, p.activo
      FROM menu_dia md
      INNER JOIN platillo p ON p.id = md.platillo_id
@@ -204,6 +260,26 @@ export async function obtenerMenuPublico(fechaISO: string): Promise<EntradaMenuP
      ORDER BY p.categoria, md.especial DESC, p.nombre`,
     [fechaISO],
   );
+
+  const platillos = [...new Set(filas.map((fila) => fila.platillo_id))];
+  let opcionesPorPlatillo = new Map<number, GrupoOpcionesPublico[]>();
+
+  if (platillos.length > 0) {
+    const marcadores = platillos.map(() => '?').join(', ');
+    const [opciones] = await pool.execute<FilaOpcionPublica[]>(
+      `SELECT g.platillo_id, g.id AS grupo_id, g.nombre AS grupo_nombre,
+              g.obligatorio, g.permite_multiple,
+              o.id AS opcion_id, o.nombre AS opcion_nombre
+       FROM platillo_opcion_grupo g
+       INNER JOIN platillo_opcion o ON o.grupo_id = g.id
+       WHERE g.platillo_id IN (${marcadores})
+         AND g.activo = TRUE
+         AND o.activo = TRUE
+       ORDER BY g.platillo_id, g.orden, g.id, o.orden, o.id`,
+      platillos,
+    );
+    opcionesPorPlatillo = agruparOpcionesPublicas(opciones);
+  }
 
   return filas.map((fila) => ({
     id: fila.id,
@@ -213,5 +289,6 @@ export async function obtenerMenuPublico(fechaISO: string): Promise<EntradaMenuP
     precio: formatearPrecio(fila.precio),
     disponible: Boolean(fila.disponible) && Boolean(fila.activo),
     especial: Boolean(fila.especial),
+    opciones: opcionesPorPlatillo.get(fila.platillo_id) ?? [],
   }));
 }

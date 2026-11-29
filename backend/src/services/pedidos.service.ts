@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+﻿import { randomBytes } from 'node:crypto';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import type { PoolConnection } from 'mysql2/promise';
 import { pool } from '../config/db.js';
@@ -17,6 +17,25 @@ const INTENTOS_FOLIO = 3;
 export interface LineaPedidoEntrada {
   menu_dia_id: number;
   cantidad: number;
+  opciones?: number[];
+  nota?: string;
+}
+
+export interface OpcionLineaValidada {
+  opcion_id: number;
+  grupo: string;
+  opcion: string;
+  precio_extra: string;
+}
+
+export interface LineaValidada {
+  menu_dia_id: number;
+  platillo: string;
+  cantidad: number;
+  precio_unitario: string;
+  subtotal: string;
+  nota: string | null;
+  opciones: OpcionLineaValidada[];
 }
 
 export interface CrearPedidoParametros {
@@ -32,11 +51,14 @@ export interface Solicitante {
 }
 
 export interface LineaPedidoRespuesta {
+  id: number;
   menu_dia_id: number;
   platillo: string;
   cantidad: number;
   precio_unitario: string;
   subtotal: string;
+  nota: string | null;
+  opciones: { grupo: string; opcion: string; precio_extra: string }[];
 }
 
 export interface PagoRespuesta {
@@ -58,7 +80,7 @@ export interface PedidoRespuesta {
   pago: PagoRespuesta | null;
 }
 
-/** Confirmación devuelta tras pagar (sin el detalle del pedido). */
+/** ConfirmaciÃ³n devuelta tras pagar (sin el detalle del pedido). */
 export interface ConfirmacionPago {
   id: number;
   numero: string;
@@ -68,7 +90,7 @@ export interface ConfirmacionPago {
   pago: PagoRespuesta;
 }
 
-/** Resultado de un cambio de estado válido. */
+/** Resultado de un cambio de estado vÃ¡lido. */
 export interface CambioEstadoRespuesta {
   id: number;
   numero: string;
@@ -89,6 +111,7 @@ export interface FilaPedido extends RowDataPacket {
 
 interface FilaMenuDia extends RowDataPacket {
   id: number;
+  platillo_id: number;
   precio: string;
   disponible: number;
   activo: number;
@@ -96,11 +119,44 @@ interface FilaMenuDia extends RowDataPacket {
 }
 
 interface FilaDetalle extends RowDataPacket {
+  id: number;
   menu_dia_id: number;
   platillo: string;
   cantidad: number;
   precio_unitario: string;
   subtotal: string;
+  nota: string | null;
+}
+
+interface FilaDetalleOpcion extends RowDataPacket {
+  pedido_detalle_id: number;
+  grupo_nombre: string;
+  opcion_nombre: string;
+  precio_extra: string;
+}
+
+interface FilaGrupoOpcionMenu extends RowDataPacket {
+  grupo_id: number;
+  platillo_id: number;
+  grupo_nombre: string;
+  obligatorio: number;
+  permite_multiple: number;
+  opcion_id: number | null;
+  opcion_nombre: string | null;
+  precio_extra: string | null;
+  opcion_activa: number | null;
+}
+
+interface FilaOpcionSeleccionada extends RowDataPacket {
+  opcion_id: number;
+  opcion_nombre: string;
+  precio_extra: string;
+  opcion_activa: number;
+  grupo_id: number;
+  grupo_nombre: string;
+  platillo_id: number;
+  grupo_activo: number;
+  permite_multiple: number;
 }
 
 interface FilaPago extends RowDataPacket {
@@ -171,8 +227,8 @@ export async function cargarPedidoBloqueado(
 
 async function cargarDetalle(pedidoId: number): Promise<LineaPedidoRespuesta[]> {
   const [filas] = await pool.execute<FilaDetalle[]>(
-    `SELECT pd.menu_dia_id, pl.nombre AS platillo, pd.cantidad,
-            pd.precio_unitario, pd.subtotal
+    `SELECT pd.id, pd.menu_dia_id, pl.nombre AS platillo, pd.cantidad,
+            pd.precio_unitario, pd.subtotal, pd.nota
      FROM pedido_detalle pd
      INNER JOIN menu_dia md ON md.id = pd.menu_dia_id
      INNER JOIN platillo pl ON pl.id = md.platillo_id
@@ -180,12 +236,40 @@ async function cargarDetalle(pedidoId: number): Promise<LineaPedidoRespuesta[]> 
      ORDER BY pd.id`,
     [pedidoId],
   );
+
+  if (filas.length === 0) {
+    return [];
+  }
+
+  const ids = filas.map((fila) => fila.id);
+  const [opciones] = await pool.execute<FilaDetalleOpcion[]>(
+    `SELECT pedido_detalle_id, grupo_nombre, opcion_nombre, precio_extra
+     FROM pedido_detalle_opcion
+     WHERE pedido_detalle_id IN (${ids.map(() => '?').join(', ')})
+     ORDER BY id`,
+    ids,
+  );
+
+  const opcionesPorDetalle = new Map<number, LineaPedidoRespuesta['opciones']>();
+  for (const opcion of opciones) {
+    const lista = opcionesPorDetalle.get(opcion.pedido_detalle_id) ?? [];
+    lista.push({
+      grupo: opcion.grupo_nombre,
+      opcion: opcion.opcion_nombre,
+      precio_extra: formatearImporte(opcion.precio_extra),
+    });
+    opcionesPorDetalle.set(opcion.pedido_detalle_id, lista);
+  }
+
   return filas.map((fila) => ({
+    id: fila.id,
     menu_dia_id: fila.menu_dia_id,
     platillo: fila.platillo,
     cantidad: fila.cantidad,
     precio_unitario: formatearImporte(fila.precio_unitario),
     subtotal: formatearImporte(fila.subtotal),
+    nota: fila.nota,
+    opciones: opcionesPorDetalle.get(fila.id) ?? [],
   }));
 }
 
@@ -244,15 +328,75 @@ function confirmacionDePago(fila: FilaPedido, pago: PagoRespuesta): Confirmacion
   };
 }
 
-/** Valida líneas contra el menú de hoy y calcula total con precios vigentes. */
+interface GrupoMenuValidacion {
+  id: number;
+  nombre: string;
+  obligatorio: boolean;
+  permiteMultiple: boolean;
+}
+
+function claveLinea(item: LineaPedidoEntrada): string {
+  const opciones = [...(item.opciones ?? [])].sort((a, b) => a - b).join(',');
+  const nota = (item.nota ?? '').trim();
+  return `${item.menu_dia_id}|${opciones}|${nota}`;
+}
+
+export function validarLineasDuplicadas(items: LineaPedidoEntrada[]): void {
+  const vistas = new Set<string>();
+  for (const item of items) {
+    const clave = claveLinea(item);
+    if (vistas.has(clave)) {
+      throw new ErrorAplicacion(
+        409,
+        'LINEA_DUPLICADA',
+        'No se permiten lÃ­neas exactamente duplicadas en el pedido',
+      );
+    }
+    vistas.add(clave);
+  }
+}
+
+function agruparGruposMenu(
+  filas: FilaGrupoOpcionMenu[],
+): Map<number, Map<number, GrupoMenuValidacion>> {
+  const porPlatillo = new Map<number, Map<number, GrupoMenuValidacion>>();
+
+  for (const fila of filas) {
+    let grupos = porPlatillo.get(fila.platillo_id);
+    if (!grupos) {
+      grupos = new Map();
+      porPlatillo.set(fila.platillo_id, grupos);
+    }
+
+    let grupo = grupos.get(fila.grupo_id);
+    if (!grupo) {
+      grupo = {
+        id: fila.grupo_id,
+        nombre: fila.grupo_nombre,
+        obligatorio: Boolean(fila.obligatorio),
+        permiteMultiple: Boolean(fila.permite_multiple),
+      };
+      grupos.set(fila.grupo_id, grupo);
+    }
+  }
+
+  return porPlatillo;
+}
+
+/** Valida lÃ­neas contra el menÃº de hoy y calcula total con precios vigentes. */
 export async function validarItemsMenuDia(items: LineaPedidoEntrada[]): Promise<{
-  lineas: LineaPedidoRespuesta[];
+  lineas: LineaValidada[];
   total: number;
-  porId: Map<number, FilaMenuDia>;
 }> {
+  if (items.length === 0) {
+    throw new ErrorAplicacion(400, 'VALIDACION', 'El pedido debe incluir al menos un platillo');
+  }
+
+  validarLineasDuplicadas(items);
+
   const idsMenu = items.map((item) => item.menu_dia_id);
   const [entradas] = await pool.execute<FilaMenuDia[]>(
-    `SELECT md.id, md.precio, md.disponible, p.activo, p.nombre AS platillo
+    `SELECT md.id, md.platillo_id, md.precio, md.disponible, p.activo, p.nombre AS platillo
      FROM menu_dia md
      INNER JOIN platillo p ON p.id = md.platillo_id
      WHERE md.fecha = CURRENT_DATE AND md.id IN (${idsMenu.map(() => '?').join(', ')})`,
@@ -260,39 +404,218 @@ export async function validarItemsMenuDia(items: LineaPedidoEntrada[]): Promise<
   );
   const porId = new Map(entradas.map((entrada) => [entrada.id, entrada]));
 
-  let total = 0;
-  const lineas: LineaPedidoRespuesta[] = [];
   for (const item of items) {
     const entrada = porId.get(item.menu_dia_id);
     if (!entrada) {
       throw new ErrorAplicacion(
         404,
         'MENU_DIA_NO_ENCONTRADO',
-        'Uno de los platillos seleccionados no está en el menú de hoy',
+        'Uno de los platillos seleccionados no estÃ¡ en el menÃº de hoy',
       );
     }
     if (!entrada.disponible || !entrada.activo) {
       throw new ErrorAplicacion(
         409,
         'PLATILLO_NO_DISPONIBLE',
-        'Uno de los platillos seleccionados ya no está disponible',
+        'Uno de los platillos seleccionados ya no estÃ¡ disponible',
       );
     }
-    const precio = Number(entrada.precio);
-    const subtotal = precio * item.cantidad;
+  }
+
+  const platillosMenu = [...new Set(entradas.map((entrada) => entrada.platillo_id))];
+  const [filasGrupos] = await pool.execute<FilaGrupoOpcionMenu[]>(
+    `SELECT g.id AS grupo_id, g.platillo_id, g.nombre AS grupo_nombre,
+            g.obligatorio, g.permite_multiple,
+            o.id AS opcion_id, o.nombre AS opcion_nombre, o.precio_extra,
+            o.activo AS opcion_activa
+     FROM platillo_opcion_grupo g
+     LEFT JOIN platillo_opcion o ON o.grupo_id = g.id AND o.activo = TRUE
+     WHERE g.platillo_id IN (${platillosMenu.map(() => '?').join(', ')})
+       AND g.activo = TRUE
+     ORDER BY g.platillo_id, g.orden, g.id, o.orden, o.id`,
+    platillosMenu,
+  );
+  const gruposPorPlatillo = agruparGruposMenu(filasGrupos);
+
+  const idsOpciones = [
+    ...new Set(items.flatMap((item) => item.opciones ?? [])),
+  ];
+  let seleccionadas = new Map<number, FilaOpcionSeleccionada>();
+  if (idsOpciones.length > 0) {
+    const [filasOpciones] = await pool.execute<FilaOpcionSeleccionada[]>(
+      `SELECT o.id AS opcion_id, o.nombre AS opcion_nombre, o.precio_extra,
+              o.activo AS opcion_activa, g.id AS grupo_id, g.nombre AS grupo_nombre,
+              g.platillo_id, g.activo AS grupo_activo, g.permite_multiple
+       FROM platillo_opcion o
+       INNER JOIN platillo_opcion_grupo g ON g.id = o.grupo_id
+       WHERE o.id IN (${idsOpciones.map(() => '?').join(', ')})`,
+      idsOpciones,
+    );
+    seleccionadas = new Map(filasOpciones.map((fila) => [fila.opcion_id, fila]));
+  }
+
+  let total = 0;
+  const lineas: LineaValidada[] = [];
+  for (const item of items) {
+    const entrada = porId.get(item.menu_dia_id);
+    if (!entrada) {
+      continue;
+    }
+
+    const nota = item.nota?.trim() || null;
+    if (nota && nota.length > 200) {
+      throw new ErrorAplicacion(
+        400,
+        'NOTA_DEMASIADO_LARGA',
+        'La nota no puede exceder 200 caracteres',
+      );
+    }
+
+    const opcionesItem = item.opciones ?? [];
+    if (new Set(opcionesItem).size !== opcionesItem.length) {
+      throw new ErrorAplicacion(
+        400,
+        'SELECCION_UNICA',
+        'No se puede repetir una opciÃ³n en la misma lÃ­nea',
+      );
+    }
+
+    const opcionesValidadas: OpcionLineaValidada[] = [];
+    const conteoPorGrupo = new Map<number, number>();
+    for (const opcionId of opcionesItem) {
+      const seleccion = seleccionadas.get(opcionId);
+      if (!seleccion) {
+        throw new ErrorAplicacion(
+          404,
+          'OPCION_NO_ENCONTRADA',
+          'Una de las opciones seleccionadas no existe',
+        );
+      }
+      if (seleccion.platillo_id !== entrada.platillo_id) {
+        throw new ErrorAplicacion(
+          400,
+          'OPCION_NO_PERTENECE',
+          'Una de las opciones no pertenece al platillo seleccionado',
+        );
+      }
+      if (!seleccion.opcion_activa || !seleccion.grupo_activo) {
+        throw new ErrorAplicacion(
+          400,
+          'OPCION_INACTIVA',
+          'Una de las opciones seleccionadas no estÃ¡ disponible',
+        );
+      }
+
+      conteoPorGrupo.set(
+        seleccion.grupo_id,
+        (conteoPorGrupo.get(seleccion.grupo_id) ?? 0) + 1,
+      );
+      opcionesValidadas.push({
+        opcion_id: seleccion.opcion_id,
+        grupo: seleccion.grupo_nombre,
+        opcion: seleccion.opcion_nombre,
+        precio_extra: formatearImporte(seleccion.precio_extra),
+      });
+    }
+
+    const grupos = gruposPorPlatillo.get(entrada.platillo_id);
+    if (grupos) {
+      for (const grupo of grupos.values()) {
+        const cantidad = conteoPorGrupo.get(grupo.id) ?? 0;
+        if (!grupo.permiteMultiple && cantidad > 1) {
+          throw new ErrorAplicacion(
+            400,
+            'SELECCION_UNICA',
+            'Un grupo de selecciÃ³n Ãºnica no permite mÃ¡s de una opciÃ³n',
+          );
+        }
+        if (grupo.obligatorio && cantidad === 0) {
+          throw new ErrorAplicacion(
+            400,
+            'GRUPO_OBLIGATORIO',
+            'Falta seleccionar una opciÃ³n obligatoria',
+          );
+        }
+      }
+    }
+
+    const precioUnitario =
+      Number(entrada.precio) +
+      opcionesValidadas.reduce((suma, opcion) => suma + Number(opcion.precio_extra), 0);
+    const subtotal = precioUnitario * item.cantidad;
     total += subtotal;
+
     lineas.push({
       menu_dia_id: item.menu_dia_id,
       platillo: entrada.platillo,
       cantidad: item.cantidad,
-      precio_unitario: formatearImporte(precio),
+      precio_unitario: formatearImporte(precioUnitario),
       subtotal: formatearImporte(subtotal),
+      nota,
+      opciones: opcionesValidadas,
     });
   }
-  return { lineas, total, porId };
+
+  return { lineas, total };
 }
 
-/** Consulta un pedido; lo ve el dueño, un administrador o el cajero (mostrador). */
+export async function insertarDetallePedido(
+  ejecutor: Pick<PoolConnection, 'execute'>,
+  pedidoId: number,
+  lineas: LineaValidada[],
+): Promise<LineaPedidoRespuesta[]> {
+  const detalle: LineaPedidoRespuesta[] = [];
+
+  for (const linea of lineas) {
+    const [resultado] = await ejecutor.execute<ResultSetHeader>(
+      `INSERT INTO pedido_detalle
+        (pedido_id, menu_dia_id, cantidad, precio_unitario, subtotal, nota)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        pedidoId,
+        linea.menu_dia_id,
+        linea.cantidad,
+        linea.precio_unitario,
+        linea.subtotal,
+        linea.nota,
+      ],
+    );
+
+    for (const opcion of linea.opciones) {
+      await ejecutor.execute<ResultSetHeader>(
+        `INSERT INTO pedido_detalle_opcion
+          (pedido_detalle_id, opcion_id, grupo_nombre, opcion_nombre, precio_extra)
+         VALUES (?, ?, ?, ?, ?)`,
+        [
+          resultado.insertId,
+          opcion.opcion_id,
+          opcion.grupo,
+          opcion.opcion,
+          opcion.precio_extra,
+        ],
+      );
+    }
+
+    detalle.push({
+      id: resultado.insertId,
+      menu_dia_id: linea.menu_dia_id,
+      platillo: linea.platillo,
+      cantidad: linea.cantidad,
+      precio_unitario: linea.precio_unitario,
+      subtotal: linea.subtotal,
+      nota: linea.nota,
+      opciones: linea.opciones.map((opcion) => ({
+        grupo: opcion.grupo,
+        opcion: opcion.opcion,
+        precio_extra: opcion.precio_extra,
+      })),
+    });
+  }
+
+  return detalle;
+}
+
+/** Consulta un pedido; lo ve el dueÃ±o, un administrador o el cajero (mostrador). */
 export async function obtenerPedidoPorId(id: number, solicitante: Solicitante): Promise<PedidoRespuesta> {
   const fila = await cargarPedido(id);
   if (!fila) {
@@ -307,7 +630,7 @@ export async function obtenerPedidoPorId(id: number, solicitante: Solicitante): 
   return mapearPedido(fila, detalle, pago);
 }
 
-/** Busca un pedido por su clave de idempotencia (lo ve el dueño o un administrador). */
+/** Busca un pedido por su clave de idempotencia (lo ve el dueÃ±o o un administrador). */
 export async function buscarPedidoPorClave(
   claveIdempotencia: string,
   solicitante: Solicitante,
@@ -325,6 +648,8 @@ export async function buscarPedidoPorClave(
 
 /** Crea un pedido anticipado en estado Pendiente con su folio y total recalculado. */
 export async function crearPedido(parametros: CrearPedidoParametros): Promise<PedidoRespuesta> {
+  validarLineasDuplicadas(parametros.items);
+
   const [previos] = await pool.execute<RowDataPacket[]>(
     'SELECT id FROM pedido WHERE clave_idempotencia = ? LIMIT 1',
     [parametros.claveIdempotencia],
@@ -349,80 +674,80 @@ export async function crearPedido(parametros: CrearPedidoParametros): Promise<Pe
     throw new Error('Falta el estado base Pendiente en la base de datos');
   }
 
-  const { lineas, total, porId } = await validarItemsMenuDia(parametros.items);
+  const { lineas, total } = await validarItemsMenuDia(parametros.items);
 
-  let resultado: ResultSetHeader | null = null;
-  let numero = '';
-  for (let intento = 0; intento < INTENTOS_FOLIO; intento += 1) {
-    numero = generarFolio();
-    try {
-      const [insersion] = await pool.execute<ResultSetHeader>(
-        `INSERT INTO pedido (numero, tipo, estado_id, usuario_id, fecha_recoleccion, total, creado_por, clave_idempotencia)
-         VALUES (?, 'anticipado', ?, ?, ?, ?, ?, ?)`,
-        [
-          numero,
-          estadoId,
-          parametros.usuarioId,
-          parametros.fechaRecoleccion,
-          formatearImporte(total),
-          parametros.usuarioId,
-          parametros.claveIdempotencia,
-        ],
-      );
-      resultado = insersion;
-      break;
-    } catch (error) {
-      if (!esDuplicado(error)) {
-        throw error;
-      }
-    }
-  }
-
-  if (!resultado) {
-    const [existentes] = await pool.execute<RowDataPacket[]>(
+  const creado = await conTransaccion(async (conexion) => {
+    const [existente] = await conexion.execute<RowDataPacket[]>(
       'SELECT id FROM pedido WHERE clave_idempotencia = ? LIMIT 1',
       [parametros.claveIdempotencia],
     );
-    if (existentes[0]) {
-      return obtenerPedidoPorId(existentes[0].id, { id: parametros.usuarioId, rol: ROL.CLIENTE });
+    if (existente[0]) {
+      return { pedidoId: existente[0].id as number, numero: '', detalle: null as LineaPedidoRespuesta[] | null };
     }
-    throw new ErrorAplicacion(500, 'ERROR_INTERNO', 'No se pudo crear el pedido, intente de nuevo');
-  }
 
-  const pedidoId = resultado.insertId;
-  for (const item of parametros.items) {
-    const entrada = porId.get(item.menu_dia_id);
-    if (!entrada) {
-      continue;
+    let resultado: ResultSetHeader | null = null;
+    let numero = '';
+    for (let intento = 0; intento < INTENTOS_FOLIO; intento += 1) {
+      numero = generarFolio();
+      try {
+        const [insersion] = await conexion.execute<ResultSetHeader>(
+          `INSERT INTO pedido (numero, tipo, estado_id, usuario_id, fecha_recoleccion, total, creado_por, clave_idempotencia)
+           VALUES (?, 'anticipado', ?, ?, ?, ?, ?, ?)`,
+          [
+            numero,
+            estadoId,
+            parametros.usuarioId,
+            parametros.fechaRecoleccion,
+            formatearImporte(total),
+            parametros.usuarioId,
+            parametros.claveIdempotencia,
+          ],
+        );
+        resultado = insersion;
+        break;
+      } catch (error) {
+        if (!esDuplicado(error)) {
+          throw error;
+        }
+      }
     }
-    await pool.execute<ResultSetHeader>(
-      `INSERT INTO pedido_detalle (pedido_id, menu_dia_id, cantidad, precio_unitario, subtotal)
-       VALUES (?, ?, ?, ?, ?)`,
-      [
-        pedidoId,
-        item.menu_dia_id,
-        item.cantidad,
-        formatearImporte(entrada.precio),
-        formatearImporte(Number(entrada.precio) * item.cantidad),
-      ],
+
+    if (!resultado) {
+      const [existentes] = await conexion.execute<RowDataPacket[]>(
+        'SELECT id FROM pedido WHERE clave_idempotencia = ? LIMIT 1',
+        [parametros.claveIdempotencia],
+      );
+      if (existentes[0]) {
+        return { pedidoId: existentes[0].id as number, numero: '', detalle: null as LineaPedidoRespuesta[] | null };
+      }
+      throw new ErrorAplicacion(500, 'ERROR_INTERNO', 'No se pudo crear el pedido, intente de nuevo');
+    }
+
+    const pedidoId = resultado.insertId;
+    const detalle = await insertarDetallePedido(conexion, pedidoId, lineas);
+
+    await conexion.execute<ResultSetHeader>(
+      `INSERT INTO pedido_estado_historial (pedido_id, estado_anterior_id, estado_nuevo_id, cambiado_por)
+       VALUES (?, NULL, ?, ?)`,
+      [pedidoId, estadoId, parametros.usuarioId],
     );
-  }
 
-  await pool.execute<ResultSetHeader>(
-    `INSERT INTO pedido_estado_historial (pedido_id, estado_anterior_id, estado_nuevo_id, cambiado_por)
-     VALUES (?, NULL, ?, ?)`,
-    [pedidoId, estadoId, parametros.usuarioId],
-  );
+    return { pedidoId, numero, detalle };
+  });
+
+  if (!creado.detalle) {
+    return obtenerPedidoPorId(creado.pedidoId, { id: parametros.usuarioId, rol: ROL.CLIENTE });
+  }
 
   return {
-    id: pedidoId,
-    numero,
+    id: creado.pedidoId,
+    numero: creado.numero,
     tipo: 'anticipado',
     estado: 'Pendiente',
     fecha_recoleccion: normalizarFechaHora(parametros.fechaRecoleccion),
     total: formatearImporte(total),
     creado_en: formatearFechaHora(new Date()),
-    detalle: lineas,
+    detalle: creado.detalle,
     pago: null,
   };
 }
@@ -467,10 +792,10 @@ export async function avanzarEstado(
       throw new ErrorAplicacion(404, 'PEDIDO_NO_ENCONTRADO', 'Pedido no encontrado');
     }
     if (fila.estado === 'Entregado' || fila.estado === 'Cancelado') {
-      throw new ErrorAplicacion(409, 'ESTADO_INVALIDO', 'El pedido ya está cerrado');
+      throw new ErrorAplicacion(409, 'ESTADO_INVALIDO', 'El pedido ya estÃ¡ cerrado');
     }
     if (!(await existeTransicionCon(conexion, fila.estado, destino))) {
-      throw new ErrorAplicacion(409, 'ESTADO_INVALIDO', 'Transición de estado no válida');
+      throw new ErrorAplicacion(409, 'ESTADO_INVALIDO', 'TransiciÃ³n de estado no vÃ¡lida');
     }
 
     const [estados] = await conexion.execute<RowDataPacket[]>(
@@ -528,8 +853,8 @@ export async function avanzarEstado(
 
 /**
  * Confirma el pago de un pedido Pendiente. El proveedor decide el resultado;
- * solo con aprobación pasa a Pagado. Un pedido ya Pagado responde la misma
- * confirmación (idempotente, sin duplicar el cobro).
+ * solo con aprobaciÃ³n pasa a Pagado. Un pedido ya Pagado responde la misma
+ * confirmaciÃ³n (idempotente, sin duplicar el cobro).
  */
 export async function pagarPedido(
   id: number,
@@ -547,7 +872,7 @@ export async function pagarPedido(
   if (fila.estado === 'Pagado') {
     const pago = await cargarPago(id);
     if (!pago) {
-      throw new Error('El pedido está Pagado pero no tiene registro de pago');
+      throw new Error('El pedido estÃ¡ Pagado pero no tiene registro de pago');
     }
     return confirmacionDePago(fila, pago);
   }
@@ -556,7 +881,7 @@ export async function pagarPedido(
     throw new ErrorAplicacion(
       409,
       'ESTADO_INVALIDO',
-      'El pedido no está pendiente de pago',
+      'El pedido no estÃ¡ pendiente de pago',
     );
   }
 
@@ -595,7 +920,7 @@ export async function pagarPedido(
     if (bloqueada.estado === 'Pagado') {
       const pago = await cargarPagoCon(conexion, id);
       if (!pago) {
-        throw new Error('El pedido está Pagado pero no tiene registro de pago');
+        throw new Error('El pedido estÃ¡ Pagado pero no tiene registro de pago');
       }
       return confirmacionDePago(bloqueada, pago);
     }
@@ -604,7 +929,7 @@ export async function pagarPedido(
       throw new ErrorAplicacion(
         409,
         'ESTADO_INVALIDO',
-        'El pedido no está pendiente de pago',
+        'El pedido no estÃ¡ pendiente de pago',
       );
     }
 

@@ -187,6 +187,30 @@ los pagos registrados.
 
 ---
 
+### User Story 10 - Personalización de platillos (Priority: P3)
+
+El administrador configura grupos de opciones por platillo (por ejemplo, salsa o
+extras), indica si son obligatorios y si permiten una o varias selecciones. El cliente
+y el cajero eligen esas opciones y pueden agregar una nota libre por línea; cocina y el
+detalle del pedido muestran la personalización. En esta versión las opciones no cambian
+el precio.
+
+**Why this priority**: Reduce errores de preparación y mejora la experiencia de pedido,
+pero el flujo principal puede operar sin personalización.
+
+**Independent Test**: Configurar un grupo obligatorio para un platillo, agregarlo al
+pedido con una opción y una nota, y verificar que cocina y el detalle muestran la
+selección.
+
+**Acceptance Scenarios**:
+
+1. **Given** un administrador autenticado, **When** configura grupos y opciones para un platillo, **Then** la configuración queda disponible para pedidos nuevos.
+2. **Given** un platillo con un grupo obligatorio, **When** el cliente intenta pedirlo sin elegir una opción, **Then** el sistema impide confirmar el pedido.
+3. **Given** un platillo con opciones, **When** el cliente agrega dos combinaciones distintas o notas diferentes, **Then** el carrito las muestra como líneas separadas.
+4. **Given** un pedido personalizado, **When** cocina o el cliente consulta el detalle, **Then** ve las opciones y la nota registradas.
+
+---
+
 ### Edge Cases
 
 - Un cliente intenta crear un pedido con menos de 10 minutos de anticipación o con un horario ya pasado.
@@ -200,6 +224,11 @@ los pagos registrados.
 - El administrador consulta un periodo sin ventas y debe ver importes en cero y un estado vacío, no un error.
 - El administrador elige un rango de fechas invertido o demasiado amplio y debe recibir un mensaje claro para corregirlo.
 - Un pedido cancelado conserva su pago registrado, pero no debe contarse como venta ni aparecer en el historial de ventas.
+- Un platillo con un grupo obligatorio se intenta pedir sin seleccionar una opción de ese grupo.
+- Un cliente envía una opción de otro platillo, una opción inactiva o una opción repetida en un grupo de selección única.
+- El administrador elimina o modifica una opción que ya fue usada en pedidos anteriores; el historial debe conservar el snapshot.
+- El mismo platillo se envía dos veces con la misma selección y la misma nota; se rechaza como línea duplicada.
+- La nota libre supera los 200 caracteres o el platillo se marca no disponible entre la selección y la confirmación.
 
 ## Requirements *(mandatory)*
 
@@ -266,6 +295,25 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - **FR-046** [Ubicuo]: El sistema deberá validar los parámetros de consulta y no exponer detalles internos en los errores.
 - **FR-047** [Estado]: Mientras se cargan los datos, el sistema deberá mostrar un estado de carga; si falla, deberá permitir reintentar.
 - **FR-048** [Ubicuo]: La vista de ventas deberá ser usable en móvil y escritorio, con controles táctiles de al menos 44 px.
+- **FR-049** [Ubicuo]: El sistema deberá permitir al administrador crear, editar y eliminar grupos de opciones por platillo.
+- **FR-050** [Ubicuo]: Cada grupo de opciones deberá tener nombre, obligatoriedad, tipo de selección (única o múltiple), orden y estado activo.
+- **FR-051** [Ubicuo]: Cada opción deberá tener nombre, orden y estado activo; el precio extra quedará reservado y valdrá cero en esta versión.
+- **FR-052** [Evento]: Cuando el administrador guarde la configuración de un platillo, el sistema deberá reemplazarla de forma atómica y validar nombres únicos y grupos activos con opciones activas.
+- **FR-053** [Ubicuo]: El sistema deberá incluir los grupos y opciones activos en la consulta pública del menú del día.
+- **FR-054** [Ubicuo]: El sistema deberá permitir seleccionar una opción en grupos de selección única y una o más en grupos de selección múltiple.
+- **FR-055** [No deseado]: Si un grupo obligatorio no tiene una selección válida, el sistema deberá impedir la creación o actualización del pedido.
+- **FR-056** [Ubicuo]: El sistema deberá permitir una nota libre opcional por línea de pedido, con un máximo de 200 caracteres.
+- **FR-057** [Ubicuo]: El sistema deberá identificar cada línea por platillo, opciones seleccionadas y nota; el mismo platillo podrá repetirse cuando la personalización sea distinta.
+- **FR-058** [No deseado]: Si se repite exactamente la misma línea (mismo platillo, mismas opciones y misma nota), el sistema deberá rechazarla como duplicada.
+- **FR-059** [Evento]: Cuando se cree un pedido, el sistema deberá guardar un snapshot con el nombre del grupo, el nombre de la opción y el precio extra usado.
+- **FR-060** [Ubicuo]: El sistema deberá mostrar las opciones y la nota en el detalle del pedido, en cocina, en "Mis pedidos" y en el detalle de ventas del administrador.
+- **FR-061** [Ubicuo]: El sistema deberá calcular el precio unitario como precio del menú más los precios extra de las opciones; en esta versión los extras serán cero.
+- **FR-062** [Ubicuo]: El sistema deberá validar que cada opción pertenezca al platillo del menú, esté activa y cumpla las reglas de su grupo.
+- **FR-063** [Ubicuo]: El sistema deberá restringir la administración de opciones al rol administrador.
+- **FR-064** [Ubicuo]: El sistema deberá mantener la idempotencia y la validación de disponibilidad existentes al crear pedidos personalizados.
+- **FR-065** [Estado]: Mientras se cargan o guardan opciones, la interfaz deberá mostrar un estado de carga; si falla, deberá permitir reintentar.
+- **FR-066** [Ubicuo]: La personalización deberá ser usable en móvil y escritorio, con áreas táctiles de al menos 44 px.
+- **FR-067** [Ubicuo]: La migración de personalización deberá ser aditiva y no alterar pedidos, pagos ni historiales existentes.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -274,7 +322,7 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - **Platillo**: Producto de la cafetería con nombre, categoría, descripción y estado activo.
 - **Menú del día**: Conjunto de platillos ofrecidos en una fecha, cada uno con su precio, disponibilidad y marca de especial.
 - **Pedido**: Solicitud de un cliente o capturada en mostrador; tiene tipo (anticipado/mostrador), estado, total y horario de recolección.
-- **Detalle de pedido**: Líneas de un pedido con platillo, cantidad, precio unitario y subtotal.
+- **Detalle de pedido**: Líneas de un pedido con platillo, cantidad, precio unitario, subtotal, nota y opciones seleccionadas.
 - **Pago**: Registro de la transacción asociada a un pedido (método, monto y referencia de validación).
 - **Estado del pedido**: Etapa del ciclo de vida del pedido dentro del flujo permitido.
 - **Transición de estado**: Regla que define qué cambios de estado son válidos.
@@ -282,6 +330,10 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - **Notificación**: Aviso enviado al cliente cuando su pedido está listo, con su canal y resultado de envío.
 - **Venta**: Pago confirmado de un pedido no cancelado; se asocia a una fecha, un monto, un método de pago, un tipo de pedido y un cliente.
 - **Resumen de ventas**: Conjunto de importes y conteos agregados de las ventas de un periodo (ingresos, número de ventas, ticket promedio, desgloses y platillos más vendidos).
+- **Grupo de opciones**: Configuración de un platillo con nombre, obligatoriedad, tipo de selección, orden y estado activo.
+- **Opción de platillo**: Alternativa dentro de un grupo, con nombre, orden, estado activo y precio extra reservado.
+- **Selección de opción**: Snapshot histórico de una opción elegida en una línea de pedido, con nombres de grupo y opción.
+- **Configuración de personalización**: Conjunto de grupos y opciones asociado a un platillo.
 
 ## Success Criteria *(mandatory)*
 
@@ -299,6 +351,14 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - **SC-010**: El administrador consulta un periodo y abre el detalle de una venta en menos de 1 minuto.
 - **SC-011**: El 0 % de los pedidos no pagados o cancelados aparece en las métricas o en el historial de ventas.
 - **SC-012**: El resumen de ventas se muestra en menos de 2 segundos en condiciones normales de operación.
+- **SC-013**: El administrador configura un platillo con dos grupos y al menos tres opciones en menos de 2 minutos.
+- **SC-014**: El 100 % de los pedidos con grupos obligatorios se rechaza si falta una selección.
+- **SC-015**: El 100 % de los pedidos creados conserva en su detalle las opciones y la nota usadas.
+- **SC-016**: El 0 % de los pedidos de esta versión muestra o cobra un costo extra por opciones.
+- **SC-017**: El cliente completa la personalización de un platillo en menos de 30 segundos.
+- **SC-018**: Cocina y detalle muestran la personalización sin recargar manualmente la página.
+- **SC-019**: La personalización se usa en móvil sin desplazamientos horizontales obligatorios.
+- **SC-020**: Los pedidos existentes y el flujo de ventas no presentan regresiones después de la migración.
 
 ## Assumptions
 
@@ -312,4 +372,9 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - La recolección del pedido es presencial en la cafetería; no se contemplan envíos.
 - Cada pedido tiene como máximo un pago registrado y la fecha de venta corresponde a la fecha de pago en horario local de la cafetería.
 - Los pedidos cancelados no se consideran ventas aunque conserven un pago registrado; no se gestionan reembolsos en este alcance.
+- Las opciones de personalización se configuran por platillo, no por fecha del menú; la misma configuración aplica cuando el platillo se publica.
+- La personalización de esta versión no cobra extras: el precio extra existe en la base para una fase posterior y siempre vale cero.
+- La nota libre es opcional y tiene un máximo de 200 caracteres.
+- Un mismo platillo puede aparecer en varias líneas del pedido si cambia la selección de opciones o la nota.
+- Los platillos existentes comienzan sin opciones configuradas.
 - No se incluyen en el alcance: programa de lealtad, gestión de inventario, venta en línea a terceros ni soporte multilenguaje.

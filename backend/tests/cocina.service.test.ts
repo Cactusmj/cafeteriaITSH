@@ -44,8 +44,19 @@ describe('cocina.service.obtenerTablero', () => {
       ])
       .mockResolvedValueOnce([
         [
-          { pedido_id: 9, platillo: 'Gordita de chicharrón', cantidad: 2 },
-          { pedido_id: 4, platillo: 'Agua de horchata', cantidad: 1 },
+          { id: 41, pedido_id: 9, platillo: 'Gordita de chicharrón', cantidad: 2, nota: 'Sin cebolla' },
+          { id: 42, pedido_id: 4, platillo: 'Agua de horchata', cantidad: 1, nota: null },
+        ],
+        [],
+      ])
+      .mockResolvedValueOnce([
+        [
+          {
+            pedido_detalle_id: 41,
+            grupo_nombre: 'Salsa',
+            opcion_nombre: 'Roja',
+            precio_extra: '0.00',
+          },
         ],
         [],
       ]);
@@ -60,13 +71,22 @@ describe('cocina.service.obtenerTablero', () => {
       cliente: 'Marta',
       minutos_en_espera: 6,
     });
-    expect(tablero[0]?.detalle).toEqual([{ platillo: 'Gordita de chicharrón', cantidad: 2 }]);
+    expect(tablero[0]?.detalle).toEqual([
+      {
+        id: 41,
+        platillo: 'Gordita de chicharrón',
+        cantidad: 2,
+        nota: 'Sin cebolla',
+        opciones: [{ grupo: 'Salsa', opcion: 'Roja', precio_extra: '0.00' }],
+      },
+    ]);
     expect(tablero[1]).toMatchObject({
       numero: 'PED-ANTICIPADO',
       tipo: 'anticipado',
       cliente: 'Alumno Prueba',
     });
-    expect(ejecutar).toHaveBeenCalledTimes(2);
+    expect(tablero[1]?.detalle[0]).toMatchObject({ id: 42, nota: null, opciones: [] });
+    expect(ejecutar).toHaveBeenCalledTimes(3);
   });
 
   it('devuelve lista vacía sin pedidos en flujo', async () => {

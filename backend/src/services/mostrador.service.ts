@@ -4,15 +4,19 @@ import { conTransaccion } from '../config/transacciones.js';
 import { ROL } from '../config/roles.js';
 import { ErrorAplicacion } from '../utils/errores.js';
 import {
-  cargarPagoCon,
+  cargarPedido,
   cargarPedidoBloqueado,
+  cargarPagoCon,
   esDuplicado,
   formatearFechaHora,
   formatearImporte,
   generarFolio,
   obtenerPedidoPorId,
   validarItemsMenuDia,
+  validarLineasDuplicadas,
+  insertarDetallePedido,
   type LineaPedidoEntrada,
+  type LineaPedidoRespuesta,
   type PedidoRespuesta,
 } from './pedidos.service.js';
 
@@ -58,6 +62,8 @@ export async function buscarPedidoPorClaveMostrador(
 
 /** Crea un pedido de mostrador en estado Pendiente (sin horario de recolección). */
 export async function crearMostrador(parametros: CrearMostradorParametros): Promise<PedidoRespuesta> {
+  validarLineasDuplicadas(parametros.items);
+
   const [previos] = await pool.execute<RowDataPacket[]>(
     'SELECT id FROM pedido WHERE clave_idempotencia = ? LIMIT 1',
     [parametros.claveIdempotencia],
@@ -74,79 +80,79 @@ export async function crearMostrador(parametros: CrearMostradorParametros): Prom
     throw new Error('Falta el estado base Pendiente en la base de datos');
   }
 
-  const { lineas, total, porId } = await validarItemsMenuDia(parametros.items);
+  const { lineas, total } = await validarItemsMenuDia(parametros.items);
 
-  let resultado: ResultSetHeader | null = null;
-  let numero = '';
-  for (let intento = 0; intento < INTENTOS_FOLIO; intento += 1) {
-    numero = generarFolio();
-    try {
-      const [insersion] = await pool.execute<ResultSetHeader>(
-        `INSERT INTO pedido (numero, tipo, estado_id, usuario_id, cliente_nombre, fecha_recoleccion, total, creado_por, clave_idempotencia)
-         VALUES (?, 'mostrador', ?, NULL, ?, NULL, ?, ?, ?)`,
-        [
-          numero,
-          estadoId,
-          parametros.clienteNombre?.trim() || null,
-          formatearImporte(total),
-          parametros.cajeroId,
-          parametros.claveIdempotencia,
-        ],
-      );
-      resultado = insersion;
-      break;
-    } catch (error) {
-      if (!esDuplicado(error)) {
-        throw error;
-      }
-    }
-  }
-
-  if (!resultado) {
-    const [existentes] = await pool.execute<RowDataPacket[]>(
+  const creado = await conTransaccion(async (conexion) => {
+    const [existente] = await conexion.execute<RowDataPacket[]>(
       'SELECT id FROM pedido WHERE clave_idempotencia = ? LIMIT 1',
       [parametros.claveIdempotencia],
     );
-    if (existentes[0]) {
-      return obtenerPedidoPorId(existentes[0].id, { id: parametros.cajeroId, rol: ROL.CAJERO });
+    if (existente[0]) {
+      return { pedidoId: existente[0].id as number, numero: '', detalle: null as LineaPedidoRespuesta[] | null };
     }
-    throw new ErrorAplicacion(500, 'ERROR_INTERNO', 'No se pudo crear el pedido, intente de nuevo');
-  }
 
-  const pedidoId = resultado.insertId;
-  for (const item of parametros.items) {
-    const entrada = porId.get(item.menu_dia_id);
-    if (!entrada) {
-      continue;
+    let resultado: ResultSetHeader | null = null;
+    let numero = '';
+    for (let intento = 0; intento < INTENTOS_FOLIO; intento += 1) {
+      numero = generarFolio();
+      try {
+        const [insersion] = await conexion.execute<ResultSetHeader>(
+          `INSERT INTO pedido (numero, tipo, estado_id, usuario_id, cliente_nombre, fecha_recoleccion, total, creado_por, clave_idempotencia)
+           VALUES (?, 'mostrador', ?, NULL, ?, NULL, ?, ?, ?)`,
+          [
+            numero,
+            estadoId,
+            parametros.clienteNombre?.trim() || null,
+            formatearImporte(total),
+            parametros.cajeroId,
+            parametros.claveIdempotencia,
+          ],
+        );
+        resultado = insersion;
+        break;
+      } catch (error) {
+        if (!esDuplicado(error)) {
+          throw error;
+        }
+      }
     }
-    await pool.execute<ResultSetHeader>(
-      `INSERT INTO pedido_detalle (pedido_id, menu_dia_id, cantidad, precio_unitario, subtotal)
-       VALUES (?, ?, ?, ?, ?)`,
-      [
-        pedidoId,
-        item.menu_dia_id,
-        item.cantidad,
-        formatearImporte(entrada.precio),
-        formatearImporte(Number(entrada.precio) * item.cantidad),
-      ],
+
+    if (!resultado) {
+      const [existentes] = await conexion.execute<RowDataPacket[]>(
+        'SELECT id FROM pedido WHERE clave_idempotencia = ? LIMIT 1',
+        [parametros.claveIdempotencia],
+      );
+      if (existentes[0]) {
+        return { pedidoId: existentes[0].id as number, numero: '', detalle: null as LineaPedidoRespuesta[] | null };
+      }
+      throw new ErrorAplicacion(500, 'ERROR_INTERNO', 'No se pudo crear el pedido, intente de nuevo');
+    }
+
+    const pedidoId = resultado.insertId;
+    const detalle = await insertarDetallePedido(conexion, pedidoId, lineas);
+
+    await conexion.execute<ResultSetHeader>(
+      `INSERT INTO pedido_estado_historial (pedido_id, estado_anterior_id, estado_nuevo_id, cambiado_por)
+       VALUES (?, NULL, ?, ?)`,
+      [pedidoId, estadoId, parametros.cajeroId],
     );
-  }
 
-  await pool.execute<ResultSetHeader>(
-    `INSERT INTO pedido_estado_historial (pedido_id, estado_anterior_id, estado_nuevo_id, cambiado_por)
-     VALUES (?, NULL, ?, ?)`,
-    [pedidoId, estadoId, parametros.cajeroId],
-  );
+    return { pedidoId, numero, detalle };
+  });
+
+  if (!creado.detalle) {
+    return obtenerPedidoPorId(creado.pedidoId, { id: parametros.cajeroId, rol: ROL.CAJERO });
+  }
 
   return {
-    id: pedidoId,
-    numero,
+    id: creado.pedidoId,
+    numero: creado.numero,
     tipo: 'mostrador',
     estado: 'Pendiente',
     fecha_recoleccion: null,
     total: formatearImporte(total),
     creado_en: formatearFechaHora(new Date()),
-    detalle: lineas,
+    detalle: creado.detalle,
     pago: null,
   };
 }

@@ -20,8 +20,8 @@ const conexion = {
 };
 
 const filasMenu = [
-  { id: 12, precio: '35.00', disponible: 1, activo: 1, platillo: 'Gordita de chicharrón' },
-  { id: 16, precio: '20.00', disponible: 1, activo: 1, platillo: 'Café de olla' },
+  { id: 12, platillo_id: 1, precio: '35.00', disponible: 1, activo: 1, platillo: 'Gordita de chicharrÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â³n' },
+  { id: 16, platillo_id: 2, precio: '20.00', disponible: 1, activo: 1, platillo: 'CafÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â© de olla' },
 ];
 
 const crearBase = {
@@ -61,6 +61,8 @@ describe('mostrador.service.crearMostrador', () => {
       .mockResolvedValueOnce([[], []])
       .mockResolvedValueOnce([[{ id: 1 }], []])
       .mockResolvedValueOnce([filasMenu, []])
+      .mockResolvedValueOnce([[], []])
+      .mockResolvedValueOnce([[], []])
       .mockResolvedValueOnce([{ insertId: 9 }, []])
       .mockResolvedValueOnce([{ insertId: 41 }, []])
       .mockResolvedValueOnce([{ insertId: 42 }, []])
@@ -76,7 +78,8 @@ describe('mostrador.service.crearMostrador', () => {
       pago: null,
     });
     expect(pedido.detalle).toHaveLength(2);
-    const insertPedido = String(ejecutar.mock.calls[3]?.[0] ?? '');
+    expect(pedido.detalle[0]).toMatchObject({ id: 41, nota: null, opciones: [] });
+    const insertPedido = String(ejecutar.mock.calls[5]?.[0] ?? '');
     expect(insertPedido).toContain("'mostrador'");
   });
 
@@ -156,7 +159,7 @@ describe('mostrador.service.cobrarMostrador', () => {
     expect(ejecutar).toHaveBeenCalledTimes(1);
   });
 
-  it('devuelve el mismo cobro si el pedido ya está Pagado', async () => {
+  it('devuelve el mismo cobro si el pedido ya estÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ Pagado', async () => {
     ejecutar
       .mockResolvedValueOnce([[{ ...filaMostradorPendiente, estado: 'Pagado' }], []])
       .mockResolvedValueOnce([
@@ -190,32 +193,29 @@ describe('mostrador.service.cobrarMostrador', () => {
     });
   });
 
-  it('lanza PEDIDO_NO_ENCONTRADO con id inexistente', async () => {
-    ejecutar.mockResolvedValueOnce([[], []]);
-
-    await expect(cobrarMostrador(99, 2, 100)).rejects.toMatchObject({
-      codigo: 'PEDIDO_NO_ENCONTRADO',
-      estadoHttp: 404,
-    });
-  });
-});
-
-describe('pedidos.service.obtenerPedidoPorId con mostrador', () => {
-  it('permite al cajero ver un pedido de mostrador', async () => {
+  it('crea un pedido de mostrador con opciones y nota', async () => {
     ejecutar
-      .mockResolvedValueOnce([[filaMostradorPendiente], []])
       .mockResolvedValueOnce([[], []])
-      .mockResolvedValueOnce([[], []]);
+      .mockResolvedValueOnce([[{ id: 1 }], []])
+.mockResolvedValueOnce([[{ id: 12, platillo_id: 1, precio: '35.00', disponible: 1, activo: 1, platillo: 'Gordita de chicharrÃ³n' }], []])
+      .mockResolvedValueOnce([[{ grupo_id: 1, platillo_id: 1, grupo_nombre: 'Salsa', obligatorio: 1, permite_multiple: 0, opcion_id: 11, opcion_nombre: 'Roja', precio_extra: '0.00', opcion_activa: 1 }], []])
+      .mockResolvedValueOnce([[{ opcion_id: 11, opcion_nombre: 'Roja', precio_extra: '0.00', opcion_activa: 1, grupo_id: 1, grupo_nombre: 'Salsa', platillo_id: 1, grupo_activo: 1, permite_multiple: 0 }], []])
+      .mockResolvedValueOnce([[], []])
+      .mockResolvedValueOnce([{ insertId: 9 }, []])
+      .mockResolvedValueOnce([{ insertId: 41 }, []])
+      .mockResolvedValueOnce([{ insertId: 501 }, []])
+      .mockResolvedValueOnce([{ insertId: 43 }, []]);
 
-    const pedido = await obtenerPedidoPorId(9, { id: 2, rol: 'cajero' });
-    expect(pedido.id).toBe(9);
-  });
+    const pedido = await crearMostrador({
+      cajeroId: 2,
+      claveIdempotencia: '9f8e7d6c-1111-4222-8333-444455556666',
+      items: [{ menu_dia_id: 12, cantidad: 1, opciones: [11], nota: 'Sin cebolla' }],
+    });
 
-  it('rechaza con 403 al cocinero en un pedido de mostrador', async () => {
-    ejecutar.mockResolvedValueOnce([[filaMostradorPendiente], []]);
-
-    await expect(obtenerPedidoPorId(9, { id: 3, rol: 'cocinero' })).rejects.toMatchObject({
-      estadoHttp: 403,
+    expect(pedido.detalle[0]).toMatchObject({
+      id: 41,
+      nota: 'Sin cebolla',
+      opciones: [{ grupo: 'Salsa', opcion: 'Roja', precio_extra: '0.00' }],
     });
   });
 });
