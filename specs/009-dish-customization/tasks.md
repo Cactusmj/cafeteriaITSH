@@ -172,8 +172,8 @@
 
 - [x] T048 Ejecutar en `backend/`: `npm test` y `npm run typecheck`; corregir cualquier regresiÃ³n por consultas adicionales o mocks.
 - [x] T049 Ejecutar en `frontend/`: `npm run lint`, `npm run typecheck` y `npm test`; corregir.
-- [ ] T050 Aplicar la migraciÃ³n `006` en MySQL local y ejecutar el flujo manual de `quickstart.md`.
-- [ ] T051 Verificar con SQL que `pedido_detalle.nota` y `pedido_detalle_opcion` conservan el snapshot despuÃ©s de editar/eliminar una opciÃ³n.
+- [x] T050 Aplicar la migraciÃ³n `006` en MySQL local y ejecutar el flujo manual de `quickstart.md`.
+- [x] T051 Verificar con SQL que `pedido_detalle.nota` y `pedido_detalle_opcion` conservan el snapshot despuÃ©s de editar/eliminar una opciÃ³n.
 - [ ] T052 Actualizar `docs/sprints.md` con el estado real del sprint 009 y la fecha de demo cuando la patrocinadora la apruebe.
 - [ ] T053 Preparar commits por fase:
   - `feat(backend): configura opciones de platillos`
