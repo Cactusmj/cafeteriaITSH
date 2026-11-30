@@ -28,7 +28,7 @@ sprint es un subconjunto trazable de ella (historias, FRs y criterios).
 | 4 | 7–8 (2026-11-24 → 12-07) | `specs/005-counter-kitchen/` | US5 + US6 | Cajero captura mostrador; cocina procesa en pantalla | Completado (2026-10-14) |
 | 5 | 9–10 (2026-12-08 → 12-21) | `specs/006-order-tracking-notifications/` | US7 + pulido | Notificación de pedido listo + demo completa | Completado (2026-10-14) |
 | 6 | Post-MVP (2026-11-16) | `specs/008-sales-history-metrics/` | US9 | Historial de ventas y métricas | Completado (2026-11-16) |
-| 7 | Post-MVP (2026-11-17) | `specs/009-dish-customization/` | US10 | Personalización de platillos | Listo para implementar (2026-11-17) |
+| 7 | Post-MVP (2026-11-17) | `specs/009-dish-customization/` | US10 | Personalización de platillos | Completado (2026-11-30) |
 
 > Las fechas son estimadas; se ajustan al calendario real del plantel.
 >
@@ -252,8 +252,8 @@ historial.
 - Cocina y el detalle muestran la personalización registrada.
 - Las opciones no modifican el precio en esta versión.
 
-**Estado**: listo para implementar — spec, plan, investigación, modelo de datos,
-contratos y tareas generados el 2026-11-17; pendiente implementación, pruebas y demo.
+**Estado**: completado — implementación, pruebas automatizadas, migración `006`,
+validación manual de snapshot y demo aprobada por la patrocinadora el 2026-11-30.
 
 ---
 
