@@ -8,7 +8,7 @@ import { EstadoVacio } from '../../components/ui/EstadoVacio'
 import { Tarjeta } from '../../components/ui/Tarjeta'
 import { api, ErrorPeticion } from '../../lib/api'
 import { useSesion } from '../../lib/useSesion'
-import { CATEGORIAS, ETIQUETA_CATEGORIA, type Categoria } from '../../lib/categorias'
+import { CATEGORIAS, ETIQUETA_CATEGORIA, normalizarCategoria, type Categoria } from '../../lib/categorias'
 
 interface Platillo {
   id: number
@@ -81,7 +81,7 @@ export function Platillos() {
   function prepararEdicion(platillo: Platillo) {
     setEditando(platillo)
     setNombreEdicion(platillo.nombre)
-    setCategoriaEdicion((platillo.categoria as Categoria) ?? 'comidas')
+    setCategoriaEdicion(normalizarCategoria(platillo.categoria))
     setDescripcionEdicion(platillo.descripcion ?? '')
   }
 
