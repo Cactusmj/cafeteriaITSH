@@ -107,8 +107,11 @@
   para producción, igual que `001`–`006`.
 - Producción verificada: backend y frontend desplegados desde `a9bca84`; volumen
   `cafeteriaitsh-volume` montado en `/data/uploads`; `UPLOADS_DIR=/data/uploads`;
-  migración `007` aplicada en `railway`. La imagen de prueba respondió `200` y
-  siguió disponible tras reiniciar el backend.
+  migración `007` aplicada en `railway`. Se habilitó el admin de producción y se
+  comprobó subida real por API, catálogo y menú público con `imagen_url`, rechazo
+  de formatos inválidos, URL `200` y persistencia tras reiniciar el backend.
+- Datos de prueba limpiados en MySQL. Queda `verificacion-010.png` en el volumen;
+  la CLI impide borrarlo desde un agente y debe hacerlo una persona.
 - Pendiente: la demo con la patrocinadora (T032) y el commit de cierre del sprint
   incluido en T033. Los commits de código, migración, specs y docs ya se subieron a `main`.
 

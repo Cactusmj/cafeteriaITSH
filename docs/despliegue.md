@@ -41,10 +41,14 @@ El backend sirve los archivos en `/uploads/...` tomando la carpeta indicada por
 - Backend `cafeteriaITSH`, frontend `Cafeteriaitsh`.
 - Volumen `cafeteriaitsh-volume` montado en `/data/uploads` en el backend.
 - `UPLOADS_DIR=/data/uploads` y migración `007` aplicada en la BD `railway`.
-- Verificado: `/uploads/...` responde `200` y la imagen persiste tras reiniciar
-  el backend.
-- Para subir imágenes desde el admin se necesita una cuenta administradora
-  válida en producción; las cuentas seed locales no se copian automáticamente.
+- Cuenta administradora de producción: `admin@cafeteria-itsh.mx`, activa, con
+  la contraseña indicada por `SEED_PASSWORD` en el servicio backend.
+- Verificado: subida real desde la API admin, catálogo y menú público con
+  `imagen_url`, rechazo de formatos inválidos, `/uploads/...` responde `200` y
+  la imagen persiste tras reiniciar el backend.
+- Queda un archivo de prueba en el volumen:
+  `railway volume files delete --volume cafeteriaitsh-volume /data/uploads/platillos/verificacion-010.png --yes`.
+  La CLI no permite borrarlo desde un agente; debe ejecutarlo una persona.
 
 ## Advertencias
 
