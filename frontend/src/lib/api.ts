@@ -28,12 +28,21 @@ interface OpcionesPeticion {
   token?: string | null
 }
 
+/** Resuelve una ruta relativa del backend contra la URL de la API. */
+export function urlArchivo(ruta: string | null | undefined): string | null {
+  if (!ruta) return null
+  if (/^https?:\/\//.test(ruta)) return ruta
+  const base = BASE_URL.replace(/\/$/, '')
+  return `${base}${ruta.startsWith('/') ? '' : '/'}${ruta}`
+}
+
 /** Realiza una petición a la API y devuelve el cuerpo tipado. */
 export async function api<T>(ruta: string, opciones: OpcionesPeticion = {}): Promise<T> {
   const { metodo = 'GET', cuerpo, token } = opciones
   const cabeceras: Record<string, string> = {}
+  const esFormData = cuerpo instanceof FormData
 
-  if (cuerpo !== undefined) {
+  if (cuerpo !== undefined && !esFormData) {
     cabeceras['Content-Type'] = 'application/json'
   }
   if (token) {
@@ -43,7 +52,7 @@ export async function api<T>(ruta: string, opciones: OpcionesPeticion = {}): Pro
   const respuesta = await fetch(`${BASE_URL}${ruta}`, {
     method: metodo,
     headers: cabeceras,
-    body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
+    body: cuerpo === undefined ? undefined : esFormData ? cuerpo : JSON.stringify(cuerpo),
   })
 
   if (respuesta.status === 204) {

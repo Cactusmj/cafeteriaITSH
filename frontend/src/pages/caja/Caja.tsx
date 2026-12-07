@@ -7,7 +7,7 @@ import { Campo } from '../../components/ui/Campo'
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina'
 import { EstadoVacio } from '../../components/ui/EstadoVacio'
 import { Tarjeta } from '../../components/ui/Tarjeta'
-import { api, ErrorPeticion } from '../../lib/api'
+import { api, ErrorPeticion, urlArchivo } from '../../lib/api'
 import { useSesion } from '../../lib/useSesion'
 import { ModalPersonalizar, type PlatilloPersonalizable } from '../../components/menu/ModalPersonalizar'
 import { agregarLinea, claveLinea, type LineaCarrito } from '../../lib/carrito'
@@ -24,6 +24,7 @@ interface PlatilloMenu {
   id: number
   platillo: string
   categoria: string | null
+  imagen_url: string | null
   precio: string
   disponible: boolean
   especial: boolean
@@ -230,11 +231,22 @@ export function Caja() {
                 {disponibles.map((platillo) => {
                   const cantidad = lineas.filter((l) => l.menu_dia_id === platillo.id).reduce((s, l) => s + l.cantidad, 0)
                   const tieneOpciones = (platillo.opciones?.length ?? 0) > 0
+                  const imagen = urlArchivo(platillo.imagen_url)
                   return (
                     <li key={platillo.id} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2">
-                      <div>
-                        <p className="text-sm font-medium text-on-surface">{platillo.platillo}</p>
-                        <p className="font-heading text-sm font-bold text-on-surface">${platillo.precio} c/u</p>
+                      <div className="flex items-center gap-3">
+                        {imagen && (
+                          <img
+                            src={imagen}
+                            alt={`Imagen de ${platillo.platillo}`}
+                            loading="lazy"
+                            className="size-12 shrink-0 rounded-lg object-cover"
+                          />
+                        )}
+                        <div>
+                          <p className="text-sm font-medium text-on-surface">{platillo.platillo}</p>
+                          <p className="font-heading text-sm font-bold text-on-surface">${platillo.precio} c/u</p>
+                        </div>
                       </div>
                       <div className="flex items-center gap-2">
                         {!tieneOpciones && (

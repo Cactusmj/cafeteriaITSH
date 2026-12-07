@@ -32,6 +32,7 @@ interface PlatilloMenu {
   platillo: string
   categoria: string | null
   descripcion: string | null
+  imagen_url: string | null
   precio: string
   disponible: boolean
   especial: boolean
@@ -236,6 +237,7 @@ export function Menu() {
                       platillo={platillo.platillo}
                       categoria={platillo.categoria}
                       descripcion={platillo.descripcion}
+                      imagenUrl={platillo.imagen_url}
                       precio={platillo.precio}
                       disponible={platillo.disponible}
                       especial={platillo.especial}

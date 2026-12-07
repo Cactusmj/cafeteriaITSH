@@ -1,5 +1,6 @@
 import { Ban, Minus, ShoppingCart, SlidersHorizontal } from 'lucide-react'
 import { InsigniaEspecial } from '../ui/InsigniaEspecial'
+import { urlArchivo } from '../../lib/api'
 import type { Categoria } from '../../lib/categorias'
 import { ETIQUETA_CATEGORIA } from '../../lib/categorias'
 import { IconoCategoria } from '../ui/iconos'
@@ -8,6 +9,7 @@ interface Props {
   platillo: string
   categoria: string | null
   descripcion: string | null
+  imagenUrl?: string | null
   precio: string
   disponible: boolean
   especial: boolean
@@ -25,6 +27,7 @@ export function TarjetaPlatillo({
   platillo,
   categoria,
   descripcion,
+  imagenUrl = null,
   precio,
   disponible,
   especial,
@@ -36,6 +39,7 @@ export function TarjetaPlatillo({
   const etiquetaCategoria = categoria && categoria in ETIQUETA_CATEGORIA
     ? ETIQUETA_CATEGORIA[categoria as Categoria]
     : categoria
+  const imagen = urlArchivo(imagenUrl)
 
   return (
     <article
@@ -43,16 +47,27 @@ export function TarjetaPlatillo({
         disponible ? 'border-outline-variant' : 'border-outline-variant opacity-70'
       } ${especial ? 'ring-1 ring-tertiary/40' : ''}`}
     >
+      {imagen && (
+        <img
+          src={imagen}
+          alt={platillo}
+          loading="lazy"
+          className="aspect-[4/3] w-full rounded-lg object-cover"
+        />
+      )}
+
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2.5">
-          <span
-            aria-hidden="true"
-            className={`mt-0.5 inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl ${
-              especial ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-secondary-container text-on-secondary-container'
-            }`}
-          >
-            <IconoCategoria categoria={categoria} />
-          </span>
+          {!imagen && (
+            <span
+              aria-hidden="true"
+              className={`mt-0.5 inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl ${
+                especial ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-secondary-container text-on-secondary-container'
+              }`}
+            >
+              <IconoCategoria categoria={categoria} />
+            </span>
+          )}
           <h3 className="text-base font-semibold text-on-surface">{platillo}</h3>
         </div>
         <span className="whitespace-nowrap rounded-full bg-primary-container px-2.5 py-1 font-heading text-base font-bold text-on-primary-container">${precio}</span>

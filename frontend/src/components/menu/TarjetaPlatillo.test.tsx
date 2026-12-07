@@ -10,6 +10,30 @@ const base = {
   precio: '25.00',
 }
 
+describe('TarjetaPlatillo imagen', () => {
+  it('muestra la imagen del platillo con recorte uniforme', () => {
+    render(
+      <TarjetaPlatillo
+        {...base}
+        disponible
+        especial={false}
+        imagenUrl="/uploads/platillos/foto.jpg"
+      />,
+    )
+    const imagen = screen.getByRole('img', { name: 'Café americano' })
+    expect(imagen).toHaveClass('aspect-[4/3]', 'object-cover')
+    expect(imagen.getAttribute('src')).toContain('/uploads/platillos/foto.jpg')
+  })
+
+  it('usa el ícono de categoría cuando no hay imagen', () => {
+    const { container } = render(
+      <TarjetaPlatillo {...base} disponible especial={false} imagenUrl={null} />,
+    )
+    expect(screen.queryByRole('img')).toBeNull()
+    expect(container.querySelector('article span[aria-hidden="true"]')).not.toBeNull()
+  })
+})
+
 describe('TarjetaPlatillo identidad y stepper', () => {
   it('usa tokens del sistema (tarjeta blanca, precio con tipografía de títulos)', () => {
     const { container } = render(<TarjetaPlatillo {...base} disponible especial={false} />)

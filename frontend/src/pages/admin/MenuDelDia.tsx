@@ -5,7 +5,7 @@ import { Campo } from '../../components/ui/Campo'
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina'
 import { EstadoVacio } from '../../components/ui/EstadoVacio'
 import { Tarjeta } from '../../components/ui/Tarjeta'
-import { api, ErrorPeticion } from '../../lib/api'
+import { api, ErrorPeticion, urlArchivo } from '../../lib/api'
 import { useSesion } from '../../lib/useSesion'
 
 interface EntradaMenu {
@@ -14,6 +14,7 @@ interface EntradaMenu {
   platillo_id: number
   platillo: string
   categoria: string | null
+  imagen_url: string | null
   precio: string
   disponible: boolean
   especial: boolean
@@ -196,12 +197,24 @@ export function MenuDelDia() {
               {entradas.map((entrada) => (
                 <tr key={entrada.id} className="border-t border-outline-variant">
                   <td className="px-4 py-4 font-medium text-on-surface">
-                    {entrada.platillo}
-                    {!entrada.platillo_activo && (
-                      <span className="ml-2 rounded-full bg-surface-container px-2 py-0.5 text-xs text-on-surface-variant">
-                        Platillo desactivado
+                    <div className="flex items-center gap-3">
+                      {urlArchivo(entrada.imagen_url) && (
+                        <img
+                          src={urlArchivo(entrada.imagen_url) ?? undefined}
+                          alt={`Imagen de ${entrada.platillo}`}
+                          loading="lazy"
+                          className="size-12 shrink-0 rounded-lg object-cover"
+                        />
+                      )}
+                      <span>
+                        {entrada.platillo}
+                        {!entrada.platillo_activo && (
+                          <span className="ml-2 rounded-full bg-surface-container px-2 py-0.5 text-xs text-on-surface-variant">
+                            Platillo desactivado
+                          </span>
+                        )}
                       </span>
-                    )}
+                    </div>
                   </td>
                   <td className="px-4 py-4">
                     <input

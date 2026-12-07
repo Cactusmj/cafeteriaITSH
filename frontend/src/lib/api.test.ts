@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, ErrorPeticion } from './api'
+import { api, ErrorPeticion, urlArchivo } from './api'
 import { EVENTO_SESION_EXPIRADA } from './sesion'
 
 function crearToken(): string {
@@ -36,6 +36,37 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe('envío de FormData', () => {
+  it('no fuerza Content-Type ni serializa el cuerpo', async () => {
+    const respuesta = {
+      ok: true,
+      status: 200,
+      json: async () => ({ platillo: { id: 1 } }),
+    }
+    const fetchMock = vi.fn().mockResolvedValue(respuesta)
+    vi.stubGlobal('fetch', fetchMock)
+
+    const datos = new FormData()
+    datos.append('imagen', new Blob(['x'], { type: 'image/jpeg' }), 'foto.jpg')
+    await api('/api/admin/platillos/1/imagen', { metodo: 'POST', cuerpo: datos, token: 'abc' })
+
+    const [, opciones] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(opciones.body).toBe(datos)
+    expect(opciones.headers).toMatchObject({ Authorization: 'Bearer abc' })
+    expect((opciones.headers as Record<string, string>)['Content-Type']).toBeUndefined()
+  })
+})
+
+describe('urlArchivo', () => {
+  it('resuelve rutas relativas y deja pasar URLs absolutas', () => {
+    expect(urlArchivo('/uploads/platillos/foto.jpg')).toMatch(
+      /^http:\/\/localhost:3000\/uploads\/platillos\/foto\.jpg$/,
+    )
+    expect(urlArchivo('https://cdn.example.com/foto.jpg')).toBe('https://cdn.example.com/foto.jpg')
+    expect(urlArchivo(null)).toBeNull()
+  })
 })
 
 describe('manejo global de 401', () => {
