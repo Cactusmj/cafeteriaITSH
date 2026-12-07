@@ -35,6 +35,17 @@ El backend sirve los archivos en `/uploads/...` tomando la carpeta indicada por
 4. Confirmar que la misma URL sigue respondiendo `200` y que el archivo sigue
    en el volumen.
 
+## Estado desplegado (2026-12-06)
+
+- Proyecto `CafeITSH-Produccion`, entorno `production`.
+- Backend `cafeteriaITSH`, frontend `Cafeteriaitsh`.
+- Volumen `cafeteriaitsh-volume` montado en `/data/uploads` en el backend.
+- `UPLOADS_DIR=/data/uploads` y migración `007` aplicada en la BD `railway`.
+- Verificado: `/uploads/...` responde `200` y la imagen persiste tras reiniciar
+  el backend.
+- Para subir imágenes desde el admin se necesita una cuenta administradora
+  válida en producción; las cuentas seed locales no se copian automáticamente.
+
 ## Advertencias
 
 - Sin volumen persistente, el disco de Railway es efímero: las imágenes se

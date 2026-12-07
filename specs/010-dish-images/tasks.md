@@ -84,7 +84,7 @@
 - [x] T036 Agregar pruebas de `validarImagen` y de la configuración de subidas.
 - [x] T037 Documentar el volumen persistente y las advertencias en `docs/despliegue.md`.
 - [x] T038 Verificar localmente con `UPLOADS_DIR` que la imagen sigue disponible tras reiniciar.
-- [ ] T039 Configurar el volumen real en Railway y validar la persistencia tras un redeploy.
+- [x] T039 Configurar el volumen real en Railway y validar la persistencia tras un redeploy.
 
 ## Dependencias críticas
 
@@ -105,8 +105,12 @@
   reinicio del backend y URL `/uploads/...` respondiendo `200`.
 - `007`, `data-model.md`, `quickstart.md` y `docs/despliegue.md` apuntan a `railway`
   para producción, igual que `001`–`006`.
-- Pendiente: configurar el volumen real en Railway (T039), la demo con la patrocinadora
-  (T032) y los commits solicitados (T033). No se crearon commits.
+- Producción verificada: backend y frontend desplegados desde `a9bca84`; volumen
+  `cafeteriaitsh-volume` montado en `/data/uploads`; `UPLOADS_DIR=/data/uploads`;
+  migración `007` aplicada en `railway`. La imagen de prueba respondió `200` y
+  siguió disponible tras reiniciar el backend.
+- Pendiente: la demo con la patrocinadora (T032) y el commit de cierre del sprint
+  incluido en T033. Los commits de código, migración, specs y docs ya se subieron a `main`.
 
 ## Criterio de hecho
 
@@ -114,5 +118,6 @@
 - Cliente, caja y administración muestran la imagen o el respaldo.
 - Los archivos anteriores se eliminan al reemplazar y la carpeta `uploads/` no se versiona.
 - El aviso de error aparece junto al platillo y permanece hasta el siguiente intento.
+- En producción las imágenes se sirven desde el volumen persistente y sobreviven al reinicio.
 - `npm run lint`, `npm run typecheck` y `npm test` pasan en frontend y backend.
 - La demo con la patrocinadora queda registrada en `docs/sprints.md`.
