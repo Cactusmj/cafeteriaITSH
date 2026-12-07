@@ -5,7 +5,7 @@
 -- ante reintentos de creación (FR-010). Ejecutar después de 001 y 002.
 -- ============================================================
 
-USE cafeteria_itsh;
+USE railway;
 
 ALTER TABLE pedido
   ADD COLUMN clave_idempotencia VARCHAR(36) NULL,

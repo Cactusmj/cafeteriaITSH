@@ -37,7 +37,7 @@ Se otorgan los permisos sobre `cafeteria_itsh.*` aunque la base todavía no exis
 
 ## Paso 2: ejecutar los scripts de migración
 
-**Importante:** ejecutar `001`, luego `002`, `003`, `004`, `005` y por último `006`. El `001` crea la base de datos y las tablas; el `002` inserta los datos base (roles, estados, transiciones, platillos y menú de ejemplo); el `003` agrega la columna `clave_idempotencia` de `pedido` (sprint 3, evita pedidos duplicados); el `004` amplía el catálogo de canal y lectura de `notificacion` (sprint 5, avisos en-app); el `005` agrega el índice `idx_pago_fecha` sobre `pago(fecha)` para los rangos del historial de ventas (sprint 008); el `006` agrega la nota por línea y las tablas de personalización de platillos (sprint 009).
+**Importante:** ejecutar `001`, luego `002`, `003`, `004`, `005`, `006` y por último `007`. El `001` crea la base de datos y las tablas; el `002` inserta los datos base (roles, estados, transiciones, platillos y menú de ejemplo); el `003` agrega la columna `clave_idempotencia` de `pedido` (sprint 3, evita pedidos duplicados); el `004` amplía el catálogo de canal y lectura de `notificacion` (sprint 5, avisos en-app); el `005` agrega el índice `idx_pago_fecha` sobre `pago(fecha)` para los rangos del historial de ventas (sprint 008); el `006` agrega la nota por línea y las tablas de personalización de platillos (sprint 009); el `007` agrega la columna `platillo.imagen_url` (sprint 010, imágenes de platillos).
 
 Desde CMD, redirigiendo la entrada del archivo con `<` (siempre con
 `--default-character-set=utf8mb4` para no corromper los acentos del catálogo):
@@ -49,6 +49,7 @@ mysql --default-character-set=utf8mb4 -u cafe_admin -p < migrations\003_clave_id
 mysql --default-character-set=utf8mb4 -u cafe_admin -p < migrations\004_avisos_app.sql
 mysql --default-character-set=utf8mb4 -u cafe_admin -p < migrations\005_idx_pago_fecha.sql
 mysql --default-character-set=utf8mb4 -u cafe_admin -p < migrations\006_personalizacion_platillos.sql
+mysql --default-character-set=utf8mb4 -u cafe_admin -p < migrations\007_imagenes_platillos.sql
 ```
 
 Desde PowerShell 5.1 (que no admite el operador `<`), invoca CMD con `cmd /c`:
@@ -60,6 +61,7 @@ cmd /c "mysql --default-character-set=utf8mb4 -u cafe_admin -p < migrations\003_
 cmd /c "mysql --default-character-set=utf8mb4 -u cafe_admin -p < migrations\004_avisos_app.sql"
 cmd /c "mysql --default-character-set=utf8mb4 -u cafe_admin -p < migrations\005_idx_pago_fecha.sql"
 cmd /c "mysql --default-character-set=utf8mb4 -u cafe_admin -p < migrations\006_personalizacion_platillos.sql"
+cmd /c "mysql --default-character-set=utf8mb4 -u cafe_admin -p < migrations\007_imagenes_platillos.sql"
 ```
 
 > No uses `mysql -e "source archivo.sql"`: en MySQL 9.6 el comando `source` solo funciona dentro de la sesión interactiva, no con `-e`.
@@ -81,6 +83,7 @@ source migrations/003_clave_idempotencia_pedido.sql
 source migrations/004_avisos_app.sql
 source migrations/005_idx_pago_fecha.sql
 source migrations/006_personalizacion_platillos.sql
+source migrations/007_imagenes_platillos.sql
 ```
 
 Si `mysql` no está en el PATH, usa la ruta completa desde CMD:
@@ -94,7 +97,7 @@ Si `mysql` no está en el PATH, usa la ruta completa desde CMD:
 1. Abre MySQL Workbench y crea una conexión con los datos de la tabla de arriba (host `127.0.0.1`, puerto `3306`, usuario `cafe_admin`).
 2. Abre el archivo `migrations/001_crear_esquema_mysql.sql` (File → Open SQL Script).
 3. Ejecuta todo el script con el botón del rayo (Execute) o Ctrl+Shift+Enter.
-4. Repite con `migrations/002_seed_inicial_mysql.sql`, luego con `migrations/003_clave_idempotencia_pedido.sql`, después con `migrations/004_avisos_app.sql`, `migrations/005_idx_pago_fecha.sql` y por último con `migrations/006_personalizacion_platillos.sql`.
+4. Repite con `migrations/002_seed_inicial_mysql.sql`, luego con `migrations/003_clave_idempotencia_pedido.sql`, después con `migrations/004_avisos_app.sql`, `migrations/005_idx_pago_fecha.sql`, `migrations/006_personalizacion_platillos.sql` y por último con `migrations/007_imagenes_platillos.sql`.
 
 ## Verificar que todo quedó bien
 
@@ -124,6 +127,12 @@ Ver la columna de nota y las tablas de personalización del sprint 009:
 mysql -u cafe_admin -p -D cafeteria_itsh -e "SHOW COLUMNS FROM pedido_detalle LIKE 'nota';"
 mysql -u cafe_admin -p -D cafeteria_itsh -e "SHOW TABLES LIKE 'platillo_opcion%';"
 mysql -u cafe_admin -p -D cafeteria_itsh -e "SHOW TABLES LIKE 'pedido_detalle_opcion';"
+```
+
+Ver la columna de imagen de platillos del sprint 010:
+
+```powershell
+mysql -u cafe_admin -p -D cafeteria_itsh -e "SHOW COLUMNS FROM platillo LIKE 'imagen_url';"
 ```
 
 Ver el menú de ejemplo del día:

@@ -6,7 +6,7 @@
 -- Ejecutar una sola vez después de 001–005.
 -- ============================================================
 
-USE cafeteria_itsh;
+USE railway;
 
 ALTER TABLE pedido_detalle
   ADD COLUMN nota VARCHAR(200) NULL AFTER subtotal;

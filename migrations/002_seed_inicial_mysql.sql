@@ -4,7 +4,7 @@
 -- Ejecutar después de 001_crear_esquema_mysql.sql
 -- ============================================================
 
-USE cafeteria_itsh;
+USE railway;
 
 -- Roles
 INSERT IGNORE INTO rol (nombre) VALUES

@@ -5,6 +5,6 @@
 -- Ejecutar una sola vez después de 001–004.
 -- ============================================================
 
-USE cafeteria_itsh;
+USE railway;
 
 CREATE INDEX idx_pago_fecha ON pago(fecha);

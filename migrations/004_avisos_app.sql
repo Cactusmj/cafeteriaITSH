@@ -5,7 +5,7 @@
 -- de la tabla notificacion. Ejecutar una sola vez después de 001–003.
 -- ============================================================
 
-USE cafeteria_itsh;
+USE railway;
 
 ALTER TABLE notificacion DROP CHECK chk_notificacion_canal;
 ALTER TABLE notificacion ADD CONSTRAINT chk_notificacion_canal

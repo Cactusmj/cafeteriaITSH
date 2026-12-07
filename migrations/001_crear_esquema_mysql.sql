@@ -6,11 +6,7 @@
 -- Ejecutar primero este archivo y después 002_seed_inicial_mysql.sql
 -- ============================================================
 
-CREATE DATABASE IF NOT EXISTS cafeteria_itsh
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE cafeteria_itsh;
+USE railway;
 
 CREATE TABLE IF NOT EXISTS rol (
   id INT AUTO_INCREMENT PRIMARY KEY,
