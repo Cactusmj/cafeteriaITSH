@@ -1,20 +1,23 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Pencil, Plus, Power, SlidersHorizontal, UtensilsCrossed } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react'
+import { CircleAlert, ImagePlus, Pencil, Plus, Power, SlidersHorizontal, Trash2, UtensilsCrossed } from 'lucide-react'
 import { Boton } from '../../components/ui/Boton'
 import { EditorOpciones } from '../../components/platillos/EditorOpciones'
 import { Campo } from '../../components/ui/Campo'
 import { EncabezadoPagina } from '../../components/ui/EncabezadoPagina'
 import { EstadoVacio } from '../../components/ui/EstadoVacio'
 import { Tarjeta } from '../../components/ui/Tarjeta'
-import { api, ErrorPeticion } from '../../lib/api'
+import { api, ErrorPeticion, urlArchivo } from '../../lib/api'
+import { IconoCategoria } from '../../components/ui/iconos'
 import { useSesion } from '../../lib/useSesion'
 import { CATEGORIAS, ETIQUETA_CATEGORIA, normalizarCategoria, type Categoria } from '../../lib/categorias'
+import { validarImagen } from '../../lib/imagenes'
 
 interface Platillo {
   id: number
   nombre: string
   categoria: string | null
   descripcion: string | null
+  imagen_url: string | null
   activo: boolean
 }
 
@@ -35,6 +38,8 @@ export function Platillos() {
   const [categoriaEdicion, setCategoriaEdicion] = useState<Categoria>('comidas')
   const [descripcionEdicion, setDescripcionEdicion] = useState('')
   const [opcionesPlatillo, setOpcionesPlatillo] = useState<Platillo | null>(null)
+  const [subiendoImagen, setSubiendoImagen] = useState<number | null>(null)
+  const [errorImagen, setErrorImagen] = useState<{ id: number; mensaje: string } | null>(null)
 
   const cargar = useCallback(async () => {
     try {
@@ -117,6 +122,50 @@ export function Platillos() {
       await refrescar()
     } catch (err) {
       setError(err instanceof ErrorPeticion ? err.mensaje : 'No se pudo actualizar el estado')
+    }
+  }
+
+  async function subirImagen(platillo: Platillo, archivo: File | undefined) {
+    if (!archivo) return
+    const mensaje = validarImagen(archivo)
+    if (mensaje) {
+      setErrorImagen({ id: platillo.id, mensaje })
+      return
+    }
+
+    setError(null)
+    setErrorImagen(null)
+    setSubiendoImagen(platillo.id)
+    try {
+      const datos = new FormData()
+      datos.append('imagen', archivo)
+      await api(`/api/admin/platillos/${platillo.id}/imagen`, {
+        metodo: 'POST',
+        token,
+        cuerpo: datos,
+      })
+      await refrescar()
+    } catch (err) {
+      setErrorImagen({
+        id: platillo.id,
+        mensaje: err instanceof ErrorPeticion ? err.mensaje : 'No se pudo subir la imagen',
+      })
+    } finally {
+      setSubiendoImagen(null)
+    }
+  }
+
+  async function quitarImagen(platillo: Platillo) {
+    setError(null)
+    setErrorImagen(null)
+    try {
+      await api(`/api/admin/platillos/${platillo.id}/imagen`, { metodo: 'DELETE', token })
+      await refrescar()
+    } catch (err) {
+      setErrorImagen({
+        id: platillo.id,
+        mensaje: err instanceof ErrorPeticion ? err.mensaje : 'No se pudo quitar la imagen',
+      })
     }
   }
 
@@ -230,9 +279,32 @@ export function Platillos() {
               </tr>
             </thead>
             <tbody>
-              {platillos.map((platillo) => (
-                <tr key={platillo.id} className="border-t border-outline-variant">
-                  <td className="px-4 py-4 font-medium text-on-surface">{platillo.nombre}</td>
+              {platillos.map((platillo) => {
+                const imagen = urlArchivo(platillo.imagen_url)
+                const errorDeImagen = errorImagen?.id === platillo.id ? errorImagen.mensaje : null
+                return (
+                <Fragment key={platillo.id}>
+                <tr className="border-t border-outline-variant">
+                  <td className="px-4 py-4 font-medium text-on-surface">
+                    <div className="flex items-center gap-3">
+                      {imagen ? (
+                        <img
+                          src={imagen}
+                          alt={`Imagen de ${platillo.nombre}`}
+                          loading="lazy"
+                          className="size-12 shrink-0 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex size-12 shrink-0 items-center justify-center rounded-lg bg-secondary-container text-on-secondary-container"
+                        >
+                          <IconoCategoria categoria={platillo.categoria} />
+                        </span>
+                      )}
+                      <span>{platillo.nombre}</span>
+                    </div>
+                  </td>
                   <td className="px-4 py-4 text-on-surface">
                     {platillo.categoria && platillo.categoria in ETIQUETA_CATEGORIA
                       ? ETIQUETA_CATEGORIA[platillo.categoria as Categoria]
@@ -258,6 +330,27 @@ export function Platillos() {
                         <SlidersHorizontal aria-hidden="true" className="size-4" />
                         Opciones
                       </Boton>
+                      <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-outline bg-surface-container-lowest px-3 text-sm font-medium text-on-surface hover:bg-surface-container">
+                        <ImagePlus aria-hidden="true" className="size-4" />
+                        {subiendoImagen === platillo.id ? 'Subiendo…' : imagen ? 'Cambiar imagen' : 'Imagen'}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          disabled={subiendoImagen === platillo.id}
+                          onChange={(e) => {
+                            const archivo = e.target.files?.[0]
+                            e.target.value = ''
+                            void subirImagen(platillo, archivo)
+                          }}
+                        />
+                      </label>
+                      {imagen && (
+                        <Boton variante="secundario" onClick={() => void quitarImagen(platillo)}>
+                          <Trash2 aria-hidden="true" className="size-4" />
+                          Quitar imagen
+                        </Boton>
+                      )}
                       <Boton
                         variante="secundario"
                         onClick={() => void cambiarEstado(platillo)}
@@ -268,7 +361,23 @@ export function Platillos() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                {errorDeImagen && (
+                  <tr>
+                    <td colSpan={5} className="border-t border-outline-variant px-4 py-3">
+                      <p
+                        role="alert"
+                        aria-live="assertive"
+                        className="flex items-start gap-2 rounded-lg bg-error-container px-3 py-2 text-sm font-medium text-on-error-container"
+                      >
+                        <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                        <span>{errorDeImagen}</span>
+                      </p>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
+                )
+              })}
             </tbody>
           </table>
         </div>
