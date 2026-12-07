@@ -70,8 +70,8 @@
 - [x] T029 Ejecutar en `backend/`: `npm test` y `npm run typecheck`; corregir.
 - [x] T030 Ejecutar en `frontend/`: `npm run lint`, `npm run typecheck` y `npm test`; corregir.
 - [x] T031 Aplicar la migración `007` en MySQL local y ejecutar el flujo manual de `quickstart.md`.
-- [ ] T032 Actualizar `docs/sprints.md` con el estado real del sprint 010 y la fecha de demo cuando la patrocinadora la apruebe.
-- [ ] T033 Preparar commits por fase:
+- [x] T032 Actualizar `docs/sprints.md` con el estado real del sprint 010 y la fecha de demo cuando la patrocinadora la apruebe.
+- [x] T033 Preparar commits por fase:
   - `feat(backend): agrega imágenes a los platillos`
   - `feat(frontend): muestra imágenes en menú y caja`
   - `feat(frontend): administra imágenes de platillos`
@@ -112,8 +112,8 @@
   de formatos inválidos, URL `200` y persistencia tras reiniciar el backend.
 - Datos de prueba limpiados en MySQL. Queda `verificacion-010.png` en el volumen;
   la CLI impide borrarlo desde un agente y debe hacerlo una persona.
-- Pendiente: la demo con la patrocinadora (T032) y el commit de cierre del sprint
-  incluido en T033. Los commits de código, migración, specs y docs ya se subieron a `main`.
+- Demo aprobada por la patrocinadora el 2026-12-06 y cierre del sprint registrado
+  en `docs/sprints.md`. Todos los commits están subidos a `main`.
 
 ## Criterio de hecho
 

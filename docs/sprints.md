@@ -29,7 +29,7 @@ sprint es un subconjunto trazable de ella (historias, FRs y criterios).
 | 5 | 9–10 (2026-12-08 → 12-21) | `specs/006-order-tracking-notifications/` | US7 + pulido | Notificación de pedido listo + demo completa | Completado (2026-10-14) |
 | 6 | Post-MVP (2026-11-16) | `specs/008-sales-history-metrics/` | US9 | Historial de ventas y métricas | Completado (2026-11-16) |
 | 7 | Post-MVP (2026-11-17) | `specs/009-dish-customization/` | US10 | Personalización de platillos | Completado (2026-11-30) |
-| 8 | Post-MVP (2026-12-06) | `specs/010-dish-images/` | US11 | Imágenes de platillos en menú, caja y admin | En implementación |
+| 8 | Post-MVP (2026-12-06) | `specs/010-dish-images/` | US11 | Imágenes de platillos en menú, caja y admin | Completado (2026-12-06) |
 
 > Las fechas son estimadas; se ajustan al calendario real del plantel.
 >
@@ -287,8 +287,8 @@ los platillos sin imagen muestran el ícono de su categoría.
 - Cliente, caja y administración muestran la imagen o el respaldo por categoría.
 - La migración no altera pedidos, pagos ni historiales.
 
-**Estado**: en implementación — artefactos de spec y plan creados (2026-12-06);
-pendiente la demo con la patrocinadora.
+**Estado**: completado — feature implementada, desplegada en producción y demo
+aprobada por la patrocinadora el 2026-12-06.
 
 ---
 
