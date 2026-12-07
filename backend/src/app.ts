@@ -1,5 +1,6 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
+import { DIRECTORIO_SUBIDAS } from './config/subidas.js';
 import { adminVentasRoutes } from './routes/admin-ventas.routes.js';
 import { authRoutes } from './routes/auth.routes.js';
 import { avisosRoutes, misPedidosRoutes } from './routes/avisos.routes.js';
@@ -18,6 +19,7 @@ export function crearApp(): Express {
 
   app.use(cors());
   app.use(express.json());
+  app.use('/uploads', express.static(DIRECTORIO_SUBIDAS));
 
   app.get('/api/salud', (_req, res) => {
     res.status(200).json({ estado: 'ok' });

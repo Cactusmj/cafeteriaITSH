@@ -20,6 +20,7 @@ const entradaFila = {
   platillo_id: 1,
   platillo: 'Enchiladas verdes',
   categoria: 'comidas',
+  imagen_url: '/uploads/platillos/foto.jpg',
   precio: '65.00',
   disponible: 1,
   especial: 0,
@@ -38,6 +39,7 @@ describe('menu.service.listarMenuAdmin', () => {
     expect(entradas).toHaveLength(1);
     expect(entradas[0]).toMatchObject({
       platillo: 'Enchiladas verdes',
+      imagen_url: '/uploads/platillos/foto.jpg',
       precio: '65.00',
       disponible: true,
       especial: false,
@@ -49,7 +51,7 @@ describe('menu.service.listarMenuAdmin', () => {
 describe('menu.service.agregarAlMenu', () => {
   it('agrega un platillo activo al menú de la fecha', async () => {
     ejecutar
-      .mockResolvedValueOnce([[{ id: 1, activo: 1 }], []])
+      .mockResolvedValueOnce([[{ id: 1, nombre: 'Enchiladas verdes', activo: 1, imagen_url: null }], []])
       .mockResolvedValueOnce([[], []])
       .mockResolvedValueOnce([{ insertId: 20 }, []]);
 
@@ -64,6 +66,7 @@ describe('menu.service.agregarAlMenu', () => {
       id: 20,
       fecha: '2026-10-13',
       platillo_id: 1,
+      imagen_url: null,
       precio: '65.00',
       disponible: true,
       especial: false,

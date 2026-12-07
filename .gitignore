@@ -18,6 +18,9 @@ coverage/
 # Registros
 *.log
 
+# Archivos subidos por los usuarios (imágenes de platillos)
+backend/uploads/
+
 # Sistema operativo / editor
 .DS_Store
 Thumbs.db

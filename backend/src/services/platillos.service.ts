@@ -8,6 +8,7 @@ interface FilaPlatillo extends RowDataPacket {
   nombre: string;
   categoria: string | null;
   descripcion: string | null;
+  imagen_url: string | null;
   activo: number;
 }
 
@@ -16,11 +17,12 @@ export interface Platillo {
   nombre: string;
   categoria: string | null;
   descripcion: string | null;
+  imagen_url: string | null;
   activo: boolean;
 }
 
 const CONSULTA_PLATILLO = `
-  SELECT p.id, p.nombre, p.categoria, p.descripcion, p.activo
+  SELECT p.id, p.nombre, p.categoria, p.descripcion, p.imagen_url, p.activo
   FROM platillo p
 `;
 
@@ -30,6 +32,7 @@ function mapear(fila: FilaPlatillo): Platillo {
     nombre: fila.nombre,
     categoria: fila.categoria,
     descripcion: fila.descripcion,
+    imagen_url: fila.imagen_url,
     activo: Boolean(fila.activo),
   };
 }
@@ -91,6 +94,7 @@ export async function crearPlatillo(entrada: {
     nombre: entrada.nombre,
     categoria: entrada.categoria,
     descripcion: entrada.descripcion ?? null,
+    imagen_url: null,
     activo: true,
   };
 }
@@ -135,4 +139,32 @@ export async function cambiarActivoPlatillo(id: number, activo: boolean): Promis
   await obtenerPlatillo(id);
   await pool.execute('UPDATE platillo SET activo = ? WHERE id = ?', [activo, id]);
   return mapear(await obtenerPlatillo(id));
+}
+
+/**
+ * Reemplaza la imagen del platillo y devuelve la ruta anterior para que el
+ * llamador pueda eliminar el archivo viejo.
+ */
+export async function actualizarImagenPlatillo(
+  id: number,
+  imagenUrl: string,
+): Promise<{ platillo: Platillo; imagenAnterior: string | null }> {
+  const actual = await obtenerPlatillo(id);
+  await pool.execute('UPDATE platillo SET imagen_url = ? WHERE id = ?', [imagenUrl, id]);
+  return {
+    platillo: mapear(await obtenerPlatillo(id)),
+    imagenAnterior: actual.imagen_url,
+  };
+}
+
+/** Quita la imagen del platillo y devuelve la ruta anterior. */
+export async function eliminarImagenPlatillo(
+  id: number,
+): Promise<{ platillo: Platillo; imagenAnterior: string | null }> {
+  const actual = await obtenerPlatillo(id);
+  await pool.execute('UPDATE platillo SET imagen_url = NULL WHERE id = ?', [id]);
+  return {
+    platillo: mapear(await obtenerPlatillo(id)),
+    imagenAnterior: actual.imagen_url,
+  };
 }

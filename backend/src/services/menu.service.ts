@@ -9,6 +9,7 @@ interface FilaEntradaAdmin extends RowDataPacket {
   platillo_id: number;
   platillo: string;
   categoria: string | null;
+  imagen_url: string | null;
   precio: string;
   disponible: number;
   especial: number;
@@ -21,6 +22,7 @@ interface FilaEntradaPublica extends RowDataPacket {
   platillo: string;
   categoria: string | null;
   descripcion: string | null;
+  imagen_url: string | null;
   precio: string;
   disponible: number;
   especial: number;
@@ -43,6 +45,7 @@ export interface EntradaMenuAdmin {
   platillo_id: number;
   platillo: string;
   categoria: string | null;
+  imagen_url: string | null;
   precio: string;
   disponible: boolean;
   especial: boolean;
@@ -67,6 +70,7 @@ export interface EntradaMenuPublica {
   platillo: string;
   categoria: string | null;
   descripcion: string | null;
+  imagen_url: string | null;
   precio: string;
   disponible: boolean;
   especial: boolean;
@@ -84,6 +88,7 @@ function mapearAdmin(fila: FilaEntradaAdmin): EntradaMenuAdmin {
     platillo_id: fila.platillo_id,
     platillo: fila.platillo,
     categoria: fila.categoria,
+    imagen_url: fila.imagen_url,
     precio: formatearPrecio(fila.precio),
     disponible: Boolean(fila.disponible),
     especial: Boolean(fila.especial),
@@ -95,7 +100,7 @@ function mapearAdmin(fila: FilaEntradaAdmin): EntradaMenuAdmin {
 export async function listarMenuAdmin(fechaISO: string): Promise<EntradaMenuAdmin[]> {
   const [filas] = await pool.execute<FilaEntradaAdmin[]>(
     `SELECT md.id, md.fecha, md.platillo_id, p.nombre AS platillo, p.categoria,
-            md.precio, md.disponible, md.especial, p.activo AS platillo_activo
+            p.imagen_url, md.precio, md.disponible, md.especial, p.activo AS platillo_activo
      FROM menu_dia md
      INNER JOIN platillo p ON p.id = md.platillo_id
      WHERE md.fecha = ?
@@ -108,7 +113,7 @@ export async function listarMenuAdmin(fechaISO: string): Promise<EntradaMenuAdmi
 async function obtenerEntradaAdmin(id: number): Promise<FilaEntradaAdmin> {
   const [filas] = await pool.execute<FilaEntradaAdmin[]>(
     `SELECT md.id, md.fecha, md.platillo_id, p.nombre AS platillo, p.categoria,
-            md.precio, md.disponible, md.especial, p.activo AS platillo_activo
+            p.imagen_url, md.precio, md.disponible, md.especial, p.activo AS platillo_activo
      FROM menu_dia md
      INNER JOIN platillo p ON p.id = md.platillo_id
      WHERE md.id = ?
@@ -132,7 +137,7 @@ export async function agregarAlMenu(entrada: {
   const fecha = entrada.fecha ?? hoyISO();
 
   const [platillos] = await pool.execute<RowDataPacket[]>(
-    'SELECT id, nombre, categoria, activo FROM platillo WHERE id = ? LIMIT 1',
+    'SELECT id, nombre, categoria, imagen_url, activo FROM platillo WHERE id = ? LIMIT 1',
     [entrada.platillo_id],
   );
   const platillo = platillos[0];
@@ -163,6 +168,7 @@ export async function agregarAlMenu(entrada: {
     platillo_id: entrada.platillo_id,
     platillo: platillo.nombre,
     categoria: platillo.categoria ?? null,
+    imagen_url: platillo.imagen_url ?? null,
     precio: formatearPrecio(entrada.precio),
     disponible: true,
     especial: entrada.especial ?? false,
@@ -253,7 +259,7 @@ export async function obtenerMenuPublico(fechaISO: string): Promise<EntradaMenuP
 
   const [filas] = await pool.execute<FilaEntradaPublica[]>(
     `SELECT md.id, md.platillo_id, p.nombre AS platillo, p.categoria, p.descripcion,
-            md.precio, md.disponible, md.especial, p.activo
+            p.imagen_url, md.precio, md.disponible, md.especial, p.activo
      FROM menu_dia md
      INNER JOIN platillo p ON p.id = md.platillo_id
      WHERE md.fecha = ?
@@ -286,6 +292,7 @@ export async function obtenerMenuPublico(fechaISO: string): Promise<EntradaMenuP
     platillo: fila.platillo,
     categoria: fila.categoria,
     descripcion: fila.descripcion,
+    imagen_url: fila.imagen_url,
     precio: formatearPrecio(fila.precio),
     disponible: Boolean(fila.disponible) && Boolean(fila.activo),
     especial: Boolean(fila.especial),

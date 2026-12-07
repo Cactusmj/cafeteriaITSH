@@ -14,6 +14,7 @@ export const env = {
   paymentSandboxModo: process.env.PAYMENT_SANDBOX_MODO ?? 'exito',
   notificationProvider: process.env.NOTIFICATION_PROVIDER ?? 'ninguno',
   notificationApiKey: process.env.NOTIFICATION_API_KEY ?? '',
+  uploadsDir: process.env.UPLOADS_DIR?.trim() ?? '',
   db: {
     host: process.env.DB_HOST ?? '127.0.0.1',
     port: Number(process.env.DB_PORT ?? 3306),

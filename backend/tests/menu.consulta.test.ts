@@ -24,6 +24,7 @@ describe('menu.service.obtenerMenuPublico', () => {
             platillo: 'Enchiladas verdes',
             categoria: 'comidas',
             descripcion: 'Con arroz y frijoles',
+            imagen_url: '/uploads/platillos/foto.jpg',
             precio: '65.00',
             disponible: 1,
             especial: 0,
@@ -35,6 +36,7 @@ describe('menu.service.obtenerMenuPublico', () => {
             platillo: 'Jugo de naranja',
             categoria: 'bebidas',
             descripcion: null,
+            imagen_url: null,
             precio: '25.00',
             disponible: 1,
             especial: 0,
@@ -48,8 +50,16 @@ describe('menu.service.obtenerMenuPublico', () => {
     const platillos = await obtenerMenuPublico('2026-10-13');
 
     expect(platillos).toHaveLength(2);
-    expect(platillos[0]).toMatchObject({ disponible: true, opciones: [] });
-    expect(platillos[1]).toMatchObject({ disponible: false, opciones: [] });
+    expect(platillos[0]).toMatchObject({
+      disponible: true,
+      imagen_url: '/uploads/platillos/foto.jpg',
+      opciones: [],
+    });
+    expect(platillos[1]).toMatchObject({
+      disponible: false,
+      imagen_url: null,
+      opciones: [],
+    });
   });
 
   it('incluye solo grupos y opciones activos de cada platillo', async () => {
@@ -62,6 +72,7 @@ describe('menu.service.obtenerMenuPublico', () => {
             platillo: 'Torta de pollo',
             categoria: 'comidas',
             descripcion: null,
+            imagen_url: '/uploads/platillos/torta.jpg',
             precio: '45.00',
             disponible: 1,
             especial: 0,
@@ -73,6 +84,7 @@ describe('menu.service.obtenerMenuPublico', () => {
             platillo: 'Jugo de naranja',
             categoria: 'bebidas',
             descripcion: null,
+            imagen_url: null,
             precio: '25.00',
             disponible: 1,
             especial: 0,
