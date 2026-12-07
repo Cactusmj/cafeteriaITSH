@@ -29,6 +29,7 @@ sprint es un subconjunto trazable de ella (historias, FRs y criterios).
 | 5 | 9–10 (2026-12-08 → 12-21) | `specs/006-order-tracking-notifications/` | US7 + pulido | Notificación de pedido listo + demo completa | Completado (2026-10-14) |
 | 6 | Post-MVP (2026-11-16) | `specs/008-sales-history-metrics/` | US9 | Historial de ventas y métricas | Completado (2026-11-16) |
 | 7 | Post-MVP (2026-11-17) | `specs/009-dish-customization/` | US10 | Personalización de platillos | Completado (2026-11-30) |
+| 8 | Post-MVP (2026-12-06) | `specs/010-dish-images/` | US11 | Imágenes de platillos en menú, caja y admin | En implementación |
 
 > Las fechas son estimadas; se ajustan al calendario real del plantel.
 >
@@ -254,6 +255,40 @@ historial.
 
 **Estado**: completado — implementación, pruebas automatizadas, migración `006`,
 validación manual de snapshot y demo aprobada por la patrocinadora el 2026-11-30.
+
+---
+
+## Post-MVP — Imágenes de platillos
+
+**Feature**: `specs/010-dish-images/`
+
+**Objetivo**: permitir que el administrador suba una imagen por platillo y que
+clientes, cajeros y administradores la vean en el menú, la caja y el catálogo;
+los platillos sin imagen muestran el ícono de su categoría.
+
+**Entra**:
+- Migración aditiva `007`: columna `platillo.imagen_url` (nullable).
+- Subida, reemplazo y borrado de imagen desde el catálogo del administrador
+  (`POST`/`DELETE /api/admin/platillos/:id/imagen`, multipart, solo admin).
+- Almacenamiento en disco con `multer` (JPEG/PNG/WebP, máximo 5 MB) y servicio
+  estático bajo `/uploads`.
+- Imagen en el menú del cliente, miniatura en caja y en el menú del día del
+  administrador.
+
+**No entra**:
+- Recorte o edición de imágenes dentro de la aplicación.
+- Múltiples imágenes o galerías por platillo.
+- Imágenes en opciones de personalización.
+- Almacenamiento externo (S3, Cloudinary) u optimización/CDN.
+
+**Criterios de aceptación**:
+- El administrador sube, reemplaza y quita la imagen de un platillo.
+- Los archivos con formato o tamaño inválido se rechazan sin modificar el platillo.
+- Cliente, caja y administración muestran la imagen o el respaldo por categoría.
+- La migración no altera pedidos, pagos ni historiales.
+
+**Estado**: en implementación — artefactos de spec y plan creados (2026-12-06);
+pendiente la demo con la patrocinadora.
 
 ---
 

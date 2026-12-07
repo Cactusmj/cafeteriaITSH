@@ -211,6 +211,26 @@ selección.
 
 ---
 
+### User Story 11 - Imágenes de platillos (Priority: P3)
+
+El administrador sube una imagen por platillo desde el catálogo. Los clientes ven la foto
+en el menú del día y el cajero la ve en el punto de venta, de modo que reconocen el
+platillo antes de pedirlo. Los platillos sin imagen muestran el ícono de su categoría.
+
+**Why this priority**: Mejora la elección y reduce confusiones, pero el flujo de pedidos
+puede operar sin imágenes.
+
+**Independent Test**: Subir una imagen a un platillo y verificar que aparece en `/menu`,
+`/caja` y `/admin/platillos`; quitar la imagen y verificar el respaldo por categoría.
+
+**Acceptance Scenarios**:
+
+1. **Given** un administrador autenticado y un platillo, **When** sube una imagen válida, **Then** el platillo queda con imagen y se muestra en las vistas.
+2. **Given** un platillo con imagen, **When** el administrador la reemplaza o la quita, **Then** la referencia y el archivo se actualizan sin afectar pedidos.
+3. **Given** un platillo sin imagen, **When** el cliente o el cajero lo consultan, **Then** se muestra el ícono de su categoría.
+
+---
+
 ### Edge Cases
 
 - Un cliente intenta crear un pedido con menos de 10 minutos de anticipación o con un horario ya pasado.
@@ -229,6 +249,9 @@ selección.
 - El administrador elimina o modifica una opción que ya fue usada en pedidos anteriores; el historial debe conservar el snapshot.
 - El mismo platillo se envía dos veces con la misma selección y la misma nota; se rechaza como línea duplicada.
 - La nota libre supera los 200 caracteres o el platillo se marca no disponible entre la selección y la confirmación.
+- Se sube un archivo que no es JPEG, PNG o WebP, o que supera 5 MB, y debe rechazarse sin modificar el platillo.
+- Un platillo sin imagen debe mostrar el ícono de su categoría en todas las vistas.
+- Se reemplaza o quita la imagen de un platillo y el archivo anterior debe dejar de servirse.
 
 ## Requirements *(mandatory)*
 
@@ -314,12 +337,27 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - **FR-065** [Estado]: Mientras se cargan o guardan opciones, la interfaz deberá mostrar un estado de carga; si falla, deberá permitir reintentar.
 - **FR-066** [Ubicuo]: La personalización deberá ser usable en móvil y escritorio, con áreas táctiles de al menos 44 px.
 - **FR-067** [Ubicuo]: La migración de personalización deberá ser aditiva y no alterar pedidos, pagos ni historiales existentes.
+- **FR-068** [Ubicuo]: El sistema deberá almacenar una imagen opcional por platillo mediante una ruta relativa en `platillo.imagen_url`.
+- **FR-069** [Evento]: Cuando el administrador suba una imagen válida, el sistema deberá guardarla en disco con un nombre generado y actualizar la referencia del platillo.
+- **FR-070** [No deseado]: Si el archivo no es JPEG, PNG o WebP, el sistema deberá rechazar la subida con un mensaje claro.
+- **FR-071** [No deseado]: Si el archivo supera 5 MB, el sistema deberá rechazarlo sin guardarlo.
+- **FR-072** [Estado]: Al reemplazar una imagen, el sistema deberá eliminar el archivo anterior después de actualizar la referencia.
+- **FR-073** [Evento]: Cuando el administrador quite una imagen, el sistema deberá limpiar la referencia y eliminar el archivo.
+- **FR-074** [Ubicuo]: El sistema deberá permitir subir y quitar imágenes solo al rol administrador.
+- **FR-075** [Ubicuo]: El sistema deberá exponer la referencia de la imagen en el menú público y en el menú administrado.
+- **FR-076** [Ubicuo]: La tarjeta del menú del cliente deberá mostrar la imagen cuando exista y el ícono de categoría cuando no.
+- **FR-077** [Ubicuo]: La caja deberá mostrar una miniatura del platillo cuando exista imagen.
+- **FR-078** [Ubicuo]: El catálogo del administrador deberá mostrar la miniatura y permitir subir, reemplazar o quitar la imagen.
+- **FR-079** [Ubicuo]: El menú del día del administrador deberá mostrar la miniatura del platillo.
+- **FR-080** [Ubicuo]: El sistema deberá servir los archivos subidos bajo `/uploads` y conservar el formato de error `{ error: { codigo, mensaje } }`.
+- **FR-081** [Ubicuo]: La funcionalidad deberá ser usable en móvil y escritorio, con áreas táctiles de al menos 44 px.
+- **FR-082** [Ubicuo]: La migración de imágenes deberá ser aditiva y no alterar platillos, pedidos, pagos ni historiales existentes.
 
 ### Key Entities *(include if feature involves data)*
 
 - **Usuario**: Persona que accede al sistema; tiene nombre, correo, credenciales y estado activo.
 - **Rol**: Tipo de usuario (administrador, cajero, cocinero, alumno/docente) que determina los permisos.
-- **Platillo**: Producto de la cafetería con nombre, categoría, descripción y estado activo.
+- **Platillo**: Producto de la cafetería con nombre, categoría, descripción, imagen opcional y estado activo.
 - **Menú del día**: Conjunto de platillos ofrecidos en una fecha, cada uno con su precio, disponibilidad y marca de especial.
 - **Pedido**: Solicitud de un cliente o capturada en mostrador; tiene tipo (anticipado/mostrador), estado, total y horario de recolección.
 - **Detalle de pedido**: Líneas de un pedido con platillo, cantidad, precio unitario, subtotal, nota y opciones seleccionadas.
@@ -334,6 +372,7 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - **Opción de platillo**: Alternativa dentro de un grupo, con nombre, orden, estado activo y precio extra reservado.
 - **Selección de opción**: Snapshot histórico de una opción elegida en una línea de pedido, con nombres de grupo y opción.
 - **Configuración de personalización**: Conjunto de grupos y opciones asociado a un platillo.
+- **Imagen de platillo**: Archivo JPEG, PNG o WebP asociado a un platillo mediante una ruta relativa; es opcional.
 
 ## Success Criteria *(mandatory)*
 
@@ -359,6 +398,12 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - **SC-018**: Cocina y detalle muestran la personalización sin recargar manualmente la página.
 - **SC-019**: La personalización se usa en móvil sin desplazamientos horizontales obligatorios.
 - **SC-020**: Los pedidos existentes y el flujo de ventas no presentan regresiones después de la migración.
+- **SC-021**: El administrador sube o reemplaza la imagen de un platillo en menos de 1 minuto.
+- **SC-022**: El 100 % de las imágenes con formato y tamaño válidos se sirven correctamente desde `/uploads`.
+- **SC-023**: El 100 % de los archivos inválidos por formato o tamaño se rechaza sin dejar registros ni archivos.
+- **SC-024**: Las tarjetas del menú del cliente con imagen la muestran sin distorsión y sin romper el grid en móvil.
+- **SC-025**: Los platillos sin imagen muestran el respaldo por categoría en cliente, caja y administración.
+- **SC-026**: Los pedidos, pagos y métricas existentes no presentan regresiones después de la migración de imágenes.
 
 ## Assumptions
 
@@ -377,4 +422,6 @@ No hay requisitos **[Opcional]** en el MVP; todos los requisitos listados son ex
 - La nota libre es opcional y tiene un máximo de 200 caracteres.
 - Un mismo platillo puede aparecer en varias líneas del pedido si cambia la selección de opciones o la nota.
 - Los platillos existentes comienzan sin opciones configuradas.
+- La imagen pertenece al platillo y aplica a cualquier fecha en que se publique; es opcional y los platillos existentes comienzan sin imagen.
+- Las imágenes se guardan en el servidor y se sirven desde `/uploads`; en despliegue requieren un volumen persistente.
 - No se incluyen en el alcance: programa de lealtad, gestión de inventario, venta en línea a terceros ni soporte multilenguaje.

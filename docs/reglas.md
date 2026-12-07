@@ -324,6 +324,7 @@ Las funcionalidades principales serán:
 - Notificaciones de pedido listo.
 - Historial de ventas y métricas para el administrador.
 - Personalización de platillos con opciones predefinidas y nota libre por línea.
+- Imágenes opcionales por platillo, visibles en menú, caja y administración.
 
 No deben agregarse funcionalidades fuera del alcance sin una aprobación previa.
 
