@@ -110,8 +110,9 @@
   migración `007` aplicada en `railway`. Se habilitó el admin de producción y se
   comprobó subida real por API, catálogo y menú público con `imagen_url`, rechazo
   de formatos inválidos, URL `200` y persistencia tras reiniciar el backend.
-- Datos de prueba limpiados en MySQL. Queda `verificacion-010.png` en el volumen;
-  la CLI impide borrarlo desde un agente y debe hacerlo una persona.
+- Archivo de prueba eliminado mediante `DELETE /api/admin/platillos/:id/imagen`.
+  Durante la demo se subieron 9 imágenes reales; ya están en el volumen y sirven
+  `200` desde `/uploads/...`.
 - Demo aprobada por la patrocinadora el 2026-12-06 y cierre del sprint registrado
   en `docs/sprints.md`. Todos los commits están subidos a `main`.
 

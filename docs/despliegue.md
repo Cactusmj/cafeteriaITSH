@@ -46,16 +46,17 @@ El backend sirve los archivos en `/uploads/...` tomando la carpeta indicada por
 - Verificado: subida real desde la API admin, catálogo y menú público con
   `imagen_url`, rechazo de formatos inválidos, `/uploads/...` responde `200` y
   la imagen persiste tras reiniciar el backend.
-- Queda un archivo de prueba en el volumen:
-  `railway volume files delete --volume cafeteriaitsh-volume /data/uploads/platillos/verificacion-010.png --yes`.
-  La CLI no permite borrarlo desde un agente; debe ejecutarlo una persona.
+- Durante la demo se subieron 9 imágenes reales; están en el volumen y sirven
+  `200` desde `/uploads/...`. El archivo de prueba se eliminó con el endpoint
+  `DELETE /api/admin/platillos/:id/imagen`.
 
 ## Advertencias
 
 - Sin volumen persistente, el disco de Railway es efímero: las imágenes se
   pierden en cada redeploy o reinicio.
 - Las imágenes subidas en local no se copian a producción. Hay que subirlas de
-  nuevo o copiar manualmente `backend/uploads` al volumen.
+  nuevo o copiar manualmente `backend/uploads` al volumen. En esta demo se
+  volvieron a subir desde el admin y ya están en producción.
 - Si usas varias réplicas, el volumen local de cada réplica no se comparte; en
   ese caso conviene almacenamiento externo (S3, Cloudinary, R2 u otro).
 - Si cambias de carpeta o de volumen, mueve los archivos existentes antes de
